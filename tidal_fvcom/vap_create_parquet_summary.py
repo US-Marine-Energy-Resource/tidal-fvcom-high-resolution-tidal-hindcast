@@ -21,6 +21,13 @@ DATELINE_GAP_DEGREES = 0.0010  # 65 meters?
 
 REVERSE_ATLAS_COLUMN_ORDER = True
 
+GIS_EXPORT_FORMATS = ["geojson", "gpkg", "parquet"]
+
+# TEMPORARY: The colored GeoJSON write crashes with SIGBUS (exit 135) on Kestrel.
+# Only the geo parquet gets fill_color columns and the embedded style until that
+# is fixed. Restore with: {"geojson", "gpkg", "parquet"}
+COLORED_GIS_FORMATS = {"parquet"}
+
 
 def get_atlas_columns(reverse=REVERSE_ATLAS_COLUMN_ORDER):
     """Return ordered list of atlas column names, optionally reversing non-polygon columns."""
@@ -472,8 +479,7 @@ def save_geo_dataframe(
     gdf,
     output_path,
     filename_base,
-    # formats=["geojson", "gpkg", "parquet"],
-    formats=["geojson", "gpkg", "parquet"],
+    formats=GIS_EXPORT_FORMATS,
     # formats=["parquet"],
     enable_gis_colors=True,
 ):
@@ -527,14 +533,15 @@ def save_geo_dataframe(
 
         elif fmt == "geojson":
             filepath = this_output_path / f"{filename_base}.geojson"
-            gdf_colored.to_file(filepath, driver="GeoJSON")
+            geojson_gdf = gdf_colored if "geojson" in COLORED_GIS_FORMATS else gdf
+            geojson_gdf.to_file(filepath, driver="GeoJSON")
             saved_files.append(filepath)
             print("✓")
 
         elif fmt == "gpkg":
             filepath = this_output_path / f"{filename_base}.gpkg"
             gdf.to_file(filepath, driver="GPKG")
-            if enable_gis_colors:
+            if enable_gis_colors and "gpkg" in COLORED_GIS_FORMATS:
                 gis_colors_manager.embed_gpkg_styles(filepath)
             saved_files.append(filepath)
             print("✓")
