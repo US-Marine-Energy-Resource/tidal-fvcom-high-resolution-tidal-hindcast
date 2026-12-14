@@ -4,7 +4,7 @@ Generate manifest files for parquet partition datasets to enable efficient spati
 This script scans parquet partition directories and creates a self-documenting JSON manifest
 with the following features:
 
-1. **Versioning**: Manifest version auto-increments on regeneration; data versions tracked per location
+1. **Versioning**: Manifest version comes from config; data versions tracked per location
 2. **Self-documenting schema**: Embedded schema section describes all fields for non-Python clients
 3. **Spatial indexing**: Grid centroids enable KDTree-based spatial queries
 4. **Path reconstruction**: Template-based file path generation from point data
@@ -565,25 +565,54 @@ def extract_geospatial_bounds_from_nc(config, location):
         return None
 
 
-def increment_manifest_version(current_version):
+def get_manifest_locations(config):
     """
-    Increment the patch version of a semantic version string.
+    Return the location specs listed in config["manifest"]["locations"].
 
-    Parameters
-    ----------
-    current_version : str
-        Current version string (e.g., "1.0.0")
-
-    Returns
-    -------
-    str
-        Incremented version string (e.g., "1.0.1")
+    These are the locations released at the current dataset version.
     """
-    parts = current_version.split(".")
-    if len(parts) != 3:
-        raise ValueError(f"Invalid semver format: {current_version}")
-    major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
-    return f"{major}.{minor}.{patch + 1}"
+    location_spec = config["location_specification"]
+    return [location_spec[key] for key in config["manifest"]["locations"]]
+
+
+def build_path_example(path_template, config, location_data, data_version):
+    """
+    Fill the path template with sample point values for the first location.
+    """
+    location_name = next(iter(location_data))
+    location = location_data[location_name]
+    return path_template.format(
+        location=location_name,
+        data_version=data_version,
+        data_level=config["partition"]["data_level"],
+        lat_deg=56,
+        lon_deg=-134,
+        lat_dec=12,
+        lon_dec=78,
+        face_id="00012345",
+        lat="56.1234567",
+        lon="-134.7890123",
+        temporal=location["temporal"],
+        date=location["date"],
+        time=location["time"],
+    )
+
+
+def build_path_template(config):
+    """
+    Build the parquet path template string.
+
+    Version uses a 'v' prefix (v1.1.0) to match the directory structure.
+    face_id is passed as a pre-padded string (e.g., "00126388").
+    """
+    dec_format_spec = f"0{config['partition']['decimal_places']}d"
+    dataset_name = config["dataset"]["name"]
+    return (
+        "{location}/v{data_version}/{data_level}/"
+        f"lat_deg={{lat_deg}}/lon_deg={{lon_deg}}/"
+        f"lat_dec={{lat_dec:{dec_format_spec}}}/lon_dec={{lon_dec:{dec_format_spec}}}/"
+        f"{{location}}.{dataset_name}.face={{face_id}}.lat={{lat}}.lon={{lon}}-{{temporal}}.b1.{{date}}.{{time}}.v{{data_version}}.parquet"
+    )
 
 
 def load_existing_manifest(output_dir):
@@ -718,14 +747,9 @@ def generate_compact_manifest(config, output_dir, existing_manifest=None):
     """
     print("\n=== Generating Compact Manifest (Spec v2.0.0) ===")
 
-    # Determine manifest version
-    if existing_manifest and "manifest_version" in existing_manifest:
-        old_version = existing_manifest["manifest_version"]
-        manifest_version = increment_manifest_version(old_version)
-        print(f"  Incrementing manifest version: {old_version} -> {manifest_version}")
-    else:
-        manifest_version = config["manifest"]["version"]
-        print(f"  Starting new manifest version: {manifest_version}")
+    # Manifest version comes from config, it must match the output dir name
+    manifest_version = config["manifest"]["version"]
+    print(f"  Manifest version: {manifest_version}")
 
     # Get dataset version from config
     dataset_version = config["dataset"]["version"]
@@ -735,14 +759,16 @@ def generate_compact_manifest(config, output_dir, existing_manifest=None):
     all_file_metadata = []
     location_data = {}  # Per-location data structure
 
-    for location_key, location in config["location_specification"].items():
-        print(f"\nProcessing location: {location['label']} ({location_key})")
+    for location in get_manifest_locations(config):
+        print(f"\nProcessing location: {location['label']}")
 
         partition_dir = file_manager.get_vap_partition_output_dir(config, location)
 
+        # A listed location must have data, do not skip it
         if not partition_dir.exists():
-            print(f"  Partition directory does not exist, skipping: {partition_dir}")
-            continue
+            raise FileNotFoundError(
+                f"Partition directory does not exist: {partition_dir}"
+            )
 
         file_metadata = scan_parquet_partitions(
             partition_dir, location["output_name"], config, use_cache=True
@@ -817,18 +843,7 @@ def generate_compact_manifest(config, output_dir, existing_manifest=None):
     grid_lats = [round(g["centroid"][0], spec_decimal_places + 1) for g in grid_index]
     grid_lons = [round(g["centroid"][1], spec_decimal_places + 1) for g in grid_index]
 
-    # Build path template with all configurable components
-    # Note: version uses 'v' prefix (e.g., v1.0.0) to match directory structure
-    # Note: face_id is passed as pre-padded string (e.g., "00126388")
-    # Note: filename ends with .v{data_version}.parquet
-    dec_format_spec = f"0{spec_decimal_places}d"
-    dataset_name = config["dataset"]["name"]
-    path_template = (
-        "{location}/v{data_version}/{data_level}/"
-        f"lat_deg={{lat_deg}}/lon_deg={{lon_deg}}/"
-        f"lat_dec={{lat_dec:{dec_format_spec}}}/lon_dec={{lon_dec:{dec_format_spec}}}/"
-        f"{{location}}.{dataset_name}.face={{face_id}}.lat={{lat}}.lon={{lon}}-{{temporal}}.b1.{{date}}.{{time}}.v{{data_version}}.parquet"
-    )
+    path_template = build_path_template(config)
 
     # Build storage configuration
     storage_config = config["storage"]
@@ -867,7 +882,9 @@ def generate_compact_manifest(config, output_dir, existing_manifest=None):
         # Path template for file reconstruction
         "path_template": {
             "template": path_template,
-            "example": "AK_cook_inlet/v1.0.0/b1_vap_by_point_partition/lat_deg=59/lon_deg=-152/lat_dec=12/lon_dec=78/AK_cook_inlet.doe_h2o_high_res_tidal.face=00012345.lat=59.1234567.lon=-152.7890123-1h.b1.20050101.000000.v1.0.0.parquet",
+            "example": build_path_example(
+                path_template, config, location_data, dataset_version
+            ),
         },
         # Summary statistics
         "total_grids": len(grid_index),
@@ -942,7 +959,7 @@ def main():
     Main function to generate compact two-tier manifest with spec v2.0.0.
 
     Features:
-    - Auto-increments manifest version if existing manifest found
+    - Writes only the locations in config["manifest"]["locations"]
     - Preserves version history for each location
     - Self-documenting schema embedded in manifest
     - Versioned grid detail files

@@ -51,8 +51,11 @@ config = {
     "manifest": {
         # Manifest specification version (format of the manifest structure)
         "spec_version": "2.0.0",
-        # Manifest version (auto-increments patch on regeneration)
+        # Manifest version, used as is for the output dir and file name
         "version": "1.1.0",
+        # Locations released at this dataset version. Only these go in the manifest.
+        # Older locations stay in the older manifest versions.
+        "locations": ["southeast_alaska"],
     },
     "storage": {
         # S3 storage configuration for public data access
