@@ -92,7 +92,6 @@ def main():
             problems.append(f"{name}: time length {shape[0]} != {n_time}")
 
     b1_name, b1_vars = first_b1_variables(file_manager.get_vap_output_dir(config, loc))
-    stored = set(arrays) | {"face", "node", "sigma_layer", "sigma_level", "face_node_index"}
     absent = sorted(b1_vars - set(arrays) - {"face", "node"})
     print(f"\nsource {b1_name}: {len(b1_vars)} variables, {len(arrays)} arrays in store")
     if absent:
