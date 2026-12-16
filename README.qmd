@@ -1,30 +1,11 @@
 ---
-title: H2O High Resolution Tidal Hindcast
-subtitle: Marine Energy Resource Characterization
-date: today
-# author:
-#     - name: Andrew Simms
-#       affiliation: National Laboratory of the Rockies
-#     - name: Taiping Wang
-#       affiliation: Pacific Northwest National Laboratory
-#     - name: Zhaoqing Yang
-#       affiliation: Pacific Northwest National Laboratory
-#     - name: Mithun Deb
-#       affiliation: Pacific Northwest National Laboratory
-#     - name: Michael Lawson
-#       affiliation: National Laboratory of the Rockies
-#     - name: Mary Serafin
-#       affiliation: National Laboratory of the Rockies
-#     - name: Ethan Young
-#       affiliation: National Laboratory of the Rockies
-
+title: U.S. DOE H2O High Resolution Tidal Hindcast
+subtitle: Marine Energy Resource Characterization (FVCOM Processing Pipeline)
 format:
     gfm:
         toc: true
-        toc-depth: 1
-        number-sections: true
+        toc-depth: 2
         tbl-cap-location: bottom
-
 ---
 
 ::: {.content-visible when-format="html"}
@@ -37,40 +18,84 @@ from tabulate import tabulate
 
 from IPython.display import display, Markdown
 
-from config import config
+from tidal_fvcom.config import config
 
-print(type(config))
-
-# This is a hack to get around how quarto handles inline code blocks and backticks
+# Helper to format inline code consistently across Quarto markdown output
 def render_monospace(text):
     return Markdown(f"`{text}`")
 
-attrs = config['global_attributes']
-dataset = config['dataset']
-code = config['code']
-model = config['model_specification']
+attrs = config["global_attributes"]
+dataset = config["dataset"]
+code = config["code"]
+model = config["model_specification"]
 ```
 
 :::
 
 # Overview
 
-This repository contains the code and methodology for processing and visualizing the U.S. Department
-of Energy (DOE) Hydropower and Hydrokinetic Office (H2O) high-resolution tidal hindcast data generated
-using the Finite Volume Community Ocean Model (FVCOM) at five strategically selected U.S. coastal
-locations. The project represents a collaborative effort between the [Pacific Northwest National
-Laboratory][pnnl_resource_char] (PNNL) (data generation) and the [National Laboratory of the Rockies][nlr_resource_char] (data processing and visualization), to generate, standardize, and
-summarize original high resolution tidal data into accessible resource data for tidal resource
-characterization. Complete standardized and summarized datasets can downloaded from the
-[AWS S3 Open Energy Data Initiative Marine Energy Data Lake][aws_tidal_data], 
-and summary data is visualized on the [Marine Energy Atlas][me_atlas].
+This repository contains the open-source Python software and HPC workflows for standardizing,
+summarizing, and publishing the U.S. Department of Energy (DOE) Hydropower and Hydrokinetic
+Office (H2O) High Resolution Tidal Hindcast dataset generated with the Finite Volume Community
+Ocean Model ([FVCOM][fvcom]) across six strategically selected U.S. coastal locations.
+
+Developed collaboratively by the [Pacific Northwest National Laboratory][pnnl_resource_char]
+(PNNL; hydrodynamic model generation), the [National Laboratory of the Rockies][nlr_resource_char]
+(NLR; data standardization, summarization, publication, and visualization), and
+[Sandia National Laboratories][snl] (SNL), this repository converts raw FVCOM model outputs into
+standardized datasets following [IEC TS 62600-201][iec_tc114] and [CF Conventions][cf_conventions]
+where practical for marine energy users.
+
+Public standardized datasets are accessible through the
+[AWS S3 Open Energy Data Initiative Marine Energy Data Lake][aws_tidal_data], dataset documentation
+lives at [us-marine-energy-resource.github.io][merc_docs], and summary layers are visualized on
+the [NLR Marine Energy Atlas][me_atlas].
+
+## Applications
+
+The standardized tidal datasets support:
+
+- Analysis of operational and extreme tidal current conditions at potential deployment sites
+- Integration of site-specific hydrodynamic velocities and power densities into device design
+- Public access to marine energy resource data through [OpenEI][openei] and AWS S3
+- Interactive visualization of summarized resource layers on the [Marine Energy Atlas][me_atlas]
+
+## Repository Structure
+
+This repository is dedicated to the **High Resolution Tidal Hindcast (FVCOM)** workflow running on
+the [NLR Kestrel HPC][kestrel]:
+
+```text
+run.py                 # Unified SLURM workflow orchestrator (raw -> b5 / zarr / upload)
+tidal_fvcom/           # Core standardization, VAP derivation, Zarr, parquet, query, and viz modules
+hpc/                   # SLURM sbatch wrappers and shared pixi environment setup
+atlas/                 # Marine Energy Atlas visualization specification and preview tools
+scripts/               # Maintenance scripts (metadata compliance checker, Zarr store checker, S3 tools)
+tests/                 # Pytest suite for core modules, Zarr builder, manifest, and metadata
+docs/                  # Figures and supplementary documentation
+pyproject.toml         # Package metadata and locked pixi workspace configuration
+```
+
+## Processing Workflow Overview
+
+```mermaid
+flowchart LR
+    Raw[00_raw FVCOM NetCDF] --> Verify[Verify]
+    Verify --> Std[a1_std Standardized NetCDF]
+    Std --> Part[a2_std_partition Time Chunks]
+    Part --> VAP[b1_vap Derived VAP NetCDF]
+    VAP --> Zarr[b1_vap_zarr Zarr v3 Store]
+    VAP --> Summary[b2-b5 Summary & Atlas GIS]
+    Zarr --> Public[AWS S3 Open Energy Data Lake]
+    Summary --> Atlas[NLR Marine Energy Atlas]
+```
 
 # Versions
 
-| Asset                             | Status    | Version                       |
-| ---                               | ---       | ---                           |
-| Processing Code (This Repository) | In Review | `{python} code['version']`    |
-| Public Dataset                    | Released  | `{python} dataset['version']` |
+| Asset                             | Status        | Version                       |
+| ---                               | ---           | ---                           |
+| Processing Code (This Repository) | Development   | `{python} code['version']`    |
+| Public Dataset                    | Development   | `{python} dataset['version']` |
 
 # Tidal Data Overview
 
@@ -124,17 +149,17 @@ display(Markdown(tabulate(df, tablefmt="markdown", headers="keys", showindex=Fal
 
 | Model Configuration            | Specification                                                                                                                                    |
 | ------------                   | -------------                                                                                                                                    |
-| Model                          | [Finite Volume Community Ocean Model (FVCOM) `{python} model['model_version'].replace("FVCOM_", "")`](htpps://www.fvcom.org)                     |
+| Model                          | [Finite Volume Community Ocean Model (FVCOM) `{python} model['model_version'].replace("FVCOM_", "")`][fvcom]                                     |
 | Documentation                  | [Publicly Available Manual](https://etchellsfleet27.com/wp-content/uploads/2020/06/FVCOM_User_Manual_v3.1.6.pdf)                                 |
-| Dimensions                     | time, element, depth                                                                                                                             |
+| Dimensions                     | time, face (element), sigma_layer (depth)                                                                                                        |
 | Horizontal Resolution          | Unstructured grid of triangles designed to fit complex shorelines. Majority of resolution within 50 to 500m for IEC 62600-201 Stage 1 Compliance |
-| Vertical Resolution            | 10 uniform sigma (depth) layers from the water surface to seafloor that vary the thickness of each layer as the surface water level changes      |
-| Horizontal Coordinates         | Latitude, Longitude (EPGS:4386)                                                                                                                  |
+| Vertical Resolution            | 10 uniform sigma layers (9 in Southeast Alaska) from water surface to seafloor, adjusting dynamically with surface elevation                     |
+| Horizontal Coordinates         | Latitude, Longitude (WGS84 / EPSG:4326)                                                                                                          |
 | Vertical Datum                 | Mean sea level (MSL), NAVD88                                                                                                                     |
 | Temporal Resolution            | 1 year at half-hourly or hourly (Cook Inlet, Aleutian Islands) intervals                                                                         |
-| Model Wetting & drying Feature | Activated                                                                                                                                        |
-| Mdel Boundary forcing          | 12 tidal constituents from OSU TPXO Tide Models                                                                                                  |
-| Model Wind                     | ERA5 or CFSv2                                                                                                                                    |
+| Model Wetting & Drying Feature | Activated                                                                                                                                        |
+| Model Boundary Forcing         | 12 tidal constituents from OSU TPXO Tide Models                                                                                                  |
+| Model Wind                     | ERA5 or CFSv2 (where included; see per-location attributes)                                                                                      |
 
 : High Resolution Tidal Hindcast FVCOM Specification and Configuration {#tbl-model-config}
 
@@ -159,16 +184,16 @@ display(Markdown(tabulate(df, tablefmt="markdown", headers="keys", showindex=Fal
 | Depth Averaged Sea Water Speed        | m/s                        | face, time              | Mean of `vap_sea_water_speed`                       |
 | Sea Water To Direction                | Degrees CW from True North | face, sigma_layer, time | To Direction calculated from u and v vectors        |
 | Depth Averaged Sea Water To Direction | Degrees CW from True North | face, sigma_layer, time | Mean of `vap_sea_water_to_direction`                |
-| Surface Elevation                     | m [from [NAVD88][navd88]]  | face, time              | Distance from surface elevation to NAVD88 elevation |
-| Layer Depth                           | m (From Surface Elevation) | face, sigma_layer, time | Northward component of sea water velocity           |
-| Sea Floor Depth                       | m (From Surface Elevation) | face, time              | Northward component of sea water velocity           |
+| Surface Elevation                     | m [from [NAVD88][navd88]]  | face, time              | Water surface elevation relative to NAVD88               |
+| Layer Depth                           | m (From Surface Elevation) | face, sigma_layer, time | Depth of each sigma layer below the sea surface          |
+| Sea Floor Depth                       | m (From Surface Elevation) | face, time              | Total water column depth from sea surface to seafloor    |
 
-: High Resolution Tidal Hindcast Variables {#tbl-model-config}
+: High Resolution Tidal Hindcast Variables {#tbl-variables}
 
-| Long Name                             | NC Variable                               |
+| Long Name                             | Variable Name                             |
 | ---                                   | ---                                       |
 | Eastward Sea Water Velocity           | `u`                                       |
-| North Sea Water Velocity              | `v`                                       |
+| Northward Sea Water Velocity          | `v`                                       |
 | Sea Water Speed                       | `vap_sea_water_speed`                     |
 | Depth Averaged Sea Water Speed        | `vap_water_column_sea_water_speed`        |
 | Sea Water To Direction                | `vap_sea_water_to_direction`              |
@@ -177,10 +202,9 @@ display(Markdown(tabulate(df, tablefmt="markdown", headers="keys", showindex=Fal
 | Layer Depth                           | `vap_sigma_layer_depth`                   |
 | Sea Floor Depth                       | `vap_depth`                               |
 
-: High Resolution Tidal Hindcast Variables {#tbl-model-config}
+: High Resolution Tidal Hindcast Variable Names {#tbl-variable-names}
 
-6 US locations of new high resolution 3D tidal data, generated using FVCOM version 4.3.1, with `u` and `v` vectors, and calculated
-`sea_water_speed`, `sea_water_to_direction`, and `sea_water_power_density` at 10 sigma layers:
+Six U.S. locations of high-resolution 3D tidal data, generated using FVCOM version 4.3.1, with `u` and `v` vectors and derived `sea_water_speed`, `sea_water_to_direction`, and `sea_water_power_density` across 10 sigma layers (9 in Southeast Alaska):
 
 ![Cook Inlet, Alaska - Sea Water Speed, Yearly Average, Depth Average](./docs/img/AK_cook_inlet_mean_sea_water_speed.png){#fig-ak-cook-speed}
 
@@ -196,16 +220,17 @@ display(Markdown(tabulate(df, tablefmt="markdown", headers="keys", showindex=Fal
 
 ## Data Output Plan
 
-| Data Level                     | Description                                                           | Format       | Storage Location                          | Public Access |
-| ----------                     | ------------------------------------------------------------------    | ------------ | ---------------------------               | ------------- |
+| Data Level                     | Description                                                           | Format       | Storage Location                         | Public Access |
+| ----------                     | ------------------------------------------------------------------    | ------------ | ---------------------------------------- | ------------- |
 | `00_raw`                       | Original NetCDF files from FVCOM model                                | NetCDF (nc)  | HPC Kestrel, OpenEI AWS, NLR Stratus AWS | Yes           |
-| `a1_std`                       | Standardized data with consistent naming and attributes               | NetCDF (nc)  | HPC Kestrel                               | No            |
-| `a2_std_partition`             | Standardized data partitioned by time chunks for processing           | NetCDF (nc)  | HPC Kestrel                               | No            |
-| `b1_vap`                       | Value-added products with derived variables, full temporal resolution | NetCDF (nc)  | HPC Kestrel / OpenEI AWS                  | Yes           |
-| `b2_summary_vap`               | Summary statistics of value-added products                            | NetCDF (nc)  | HPC Kestrel                               | No            |
-| `b3_vap_partition`             | Point data timeseries in a coordinate parquet partition               | Parquet      | HPC Kestrel                               | No            |
-| `b4_vap_summary_parquet`       | Summary data in Parquet format for analytics                          | Parquet      | HPC Kestrel / OpenEI AWS                  | Yes           |
-| `b5_vap_atlas_summary_parquet` | Subset of summary data for Marine Energy Atlas                        | Parquet      | HPC Kestrel                               | No            |
+| `a1_std`                       | Standardized data with consistent naming and attributes               | NetCDF (nc)  | HPC Kestrel                              | No            |
+| `a2_std_partition`             | Standardized data partitioned by time chunks for processing           | NetCDF (nc)  | HPC Kestrel                              | No            |
+| `b1_vap`                       | Value-added products with derived variables, full temporal resolution | NetCDF (nc)  | HPC Kestrel / OpenEI AWS                 | Yes           |
+| `b1_vap_zarr`                  | Cloud-optimized Zarr v3 store of full-resolution `b1_vap` data        | Zarr v3      | HPC Kestrel / OpenEI AWS                 | Yes           |
+| `b2_monthly_mean_vap`          | Monthly summary statistics of value-added products                    | NetCDF (nc)  | HPC Kestrel                              | No            |
+| `b3_yearly_mean_vap`           | Yearly summary statistics of value-added products                     | NetCDF (nc)  | HPC Kestrel                              | No            |
+| `b4_vap_summary_parquet`       | Summary data in Parquet format for analytics                          | Parquet      | HPC Kestrel / OpenEI AWS                 | Yes           |
+| `b5_vap_atlas_summary_parquet` | Subset of summary data for Marine Energy Atlas                        | Parquet      | HPC Kestrel                              | No            |
 
 # Location Details
 
@@ -334,30 +359,32 @@ display(Markdown(tabulate(df, tablefmt="markdown", headers="keys", showindex=Fal
 | ------------------ | ------------------- | ------------------- | ------------------- | -------------- |
 | Aleutian Islands   | 2010-06-03 00:00:00 | 2011-06-02 23:00:00 | hourly              | 3600           |
 | Cook Inlet         | 2005-01-01 00:00:00 | 2005-12-31 23:00:00 | hourly              | 3600           |
+| Southeast Alaska   | 2008-01-01 00:00:00 | 2008-12-30 23:30:00 | half-hourly         | 1800           |
 | Western Passage    | 2017-01-01 00:00:00 | 2017-12-31 23:30:00 | half-hourly         | 1800           |
 | Piscataqua River   | 2007-01-01 00:00:00 | 2007-12-31 23:30:00 | half-hourly         | 1800           |
 | Puget Sound        | 2015-01-01 00:00:00 | 2015-12-30 23:30:00 | half-hourly         | 1800           |
 
 ## Spatial Details
 
-| Label                   | Specification                                                                               |
-| -------                 | ---------------                                                                             |
-| Location Names          | AK Aleutian Islands, AK Cook Inlet, ME Western Passage, NH Piscataqua River, WA Puget Sound |
-| Coordinate Format       | latitude/longitude or UTM (see below)                                                       |
-| Grid Type               | Unstructured triangular grid (FVCOM)                                                        |
-| Grid Dimensions         | Varies by location (nodes, elements/faces)                                                  |
-| Grid Dimension Details  | Nodes at vertices, elements/faces at centers                                                |
-| Spatial Uncertainty     | Not Defined                                                                                 |
+| Label                   | Specification                                                                                             |
+| -------                 | ---------------                                                                                           |
+| Location Names          | AK Aleutian Islands, AK Cook Inlet, AK Southeast, ME Western Passage, NH Piscataqua River, WA Puget Sound |
+| Coordinate Format       | latitude/longitude, UTM, or state-plane Cartesian (see below)                                             |
+| Grid Type               | Unstructured triangular grid (FVCOM)                                                                      |
+| Grid Dimensions         | Varies by location (nodes, elements/faces)                                                                |
+| Grid Dimension Details  | Nodes at vertices, elements/faces at centers                                                              |
+| Spatial Uncertainty     | Not Defined                                                                                               |
 
 ### Location-Specific Spatial Details
 
-| Location           | Coordinate System    | Notes                    |
-| ------------------ | -------------------- | ------------------------ |
-| Aleutian Islands   | latitude/longitude   | Global coordinate system |
-| Cook Inlet         | latitude/longitude   | Global coordinate system |
-| Western Passage    | UTM zone 19          | Local projection         |
-| Piscataqua River   | UTM zone 19          | Local projection         |
-| Puget Sound        | UTM zone 10          | Local projection         |
+| Location           | Coordinate System                | Notes                              |
+| ------------------ | -------------------------------- | ---------------------------------- |
+| Aleutian Islands   | latitude/longitude               | Global coordinate system           |
+| Cook Inlet         | latitude/longitude               | Global coordinate system           |
+| Southeast Alaska   | NAD83(NSRS2007) / Alaska zone 1  | Cartesian reprojected via EPSG:3468|
+| Western Passage    | UTM zone 19                      | Local projection                   |
+| Piscataqua River   | UTM zone 19                      | Local projection                   |
+| Puget Sound        | UTM zone 10                      | Local projection                   |
 
 ## Dimension Details
 
@@ -503,7 +530,7 @@ Data quality assurance and quality control (QA/QC) procedures are critical to en
 
 ## Automated Verification System
 
-As the first step of data processing `src/verify.py` computes the following checks for each location
+As the first step of data processing `tidal_fvcom/verify.py` computes the following checks for each location
 individually:
 
 ### 1. Model Specification Verification
@@ -544,13 +571,14 @@ The tidal hindcast dataset includes locations that use different coordinate syst
 
 ## Coordinate Systems by Location
 
-| Location              | Original Coordinate System | Transformation Required |
-| --------------------- | -------------------------- | ----------------------- |
-| Aleutian Islands      | Geographic (lat/lon)       | No                      |
-| Cook Inlet            | Geographic (lat/lon)       | No                      |
-| Western Passage       | UTM Zone 19 (NAD83)        | Yes                     |
-| Piscataqua River      | UTM Zone 19 (NAD83)        | Yes                     |
-| Puget Sound           | UTM Zone 10 (NAD83)        | Yes                     |
+| Location              | Original Coordinate System             | Transformation Required |
+| --------------------- | -------------------------------------- | ----------------------- |
+| Aleutian Islands      | Geographic (lat/lon)                   | No                      |
+| Cook Inlet            | Geographic (lat/lon)                   | No                      |
+| Southeast Alaska      | NAD83(NSRS2007) / Alaska zone 1 (3468) | Yes                     |
+| Western Passage       | UTM Zone 19 (NAD83)                    | Yes                     |
+| Piscataqua River      | UTM Zone 19 (NAD83)                    | Yes                     |
+| Puget Sound           | UTM Zone 10 (NAD83)                    | Yes                     |
 
 ## Transformation Process
 
@@ -679,193 +707,15 @@ The verification system implements several actions upon finding quality issues:
 | vap_water_column_max            | Water Column Maximum of a Variable          | Maximum value across sigma layers                                    | variable |
 | vap_water_column_p95     | Water Column 95th Percentile of a Variable       | Percentile value across sigma layers                                 | variable |
 
-# Data Quality Assurance and Quality Control
-
-Data quality assurance and quality control (QA/QC) procedures are critical to ensure the integrity, accuracy, and reliability of the tidal hindcast datasets. The project implements a comprehensive set of verification processes to validate both individual files and the complete dataset for each location.
-
-## QA/QC Overview
-
-| Category                | Verification Process                                                                     | Checked By | Is Compliant |
-| ----------------------- | ---------------------------------------------------------------------------------------- | ---        | ---          |
-| Model Specification     | Verification of model version, conventions, and required variables                       | NLR       | Yes          |
-| Temporal Integrity      | Validation of time steps, chronological ordering, and expected frequency                 | NLR       | Yes          |
-| Spatial Consistency     | Verification of coordinate systems and spatial grid consistency                          | NLR       | Yes          |
-| Metadata Consistency    | Validation of global attributes across files                                             | NLR       | Yes          |
-| Dataset Structure       | Verification of dimension, variable, and coordinate consistency                          | NLR       | Yes          |
-| Physical Validity       | Range checks for physically meaningful values                                            | PNNL       |              |
-| Completeness            | Verification of temporal coverage and required variables                                 | NLR       | Yes          |
-
-## Automated Verification System
-
-As the first step of data processing `src/verify.py` computes the following checks for each location
-individually:
-
-### 1. Model Specification Verification
-
-- **Purpose**: Ensure files conform to expected FVCOM model specifications
-- **Checks Performed**:
-  - Validate model version matches expected value (FVCOM 4.3.1)
-  - Verify conventions attribute (CF-1.0)
-  - Confirm presence of all required variables
-  - Validate variable data types and precision
-  - Verify expected dimensions for each variable
-  - Confirm required coordinates are present
-  - Validate required variable attributes
-
-### 2. Temporal Integrity Verification
-
-- **Purpose**: Ensure consistent and complete time series data
-- **Checks Performed**:
-  - Verify time values always increase (monotonicity)
-  - Validate time step frequency matches expected delta_t for location
-  - Ensure no duplicate timestamps (with configurable handling strategy)
-  - Check dataset spans expected temporal range from start_date_utc to end_date_utc
-  - Verify consistent time steps throughout the dataset
-
-### 3. Coordinate System Verification
-
-- **Purpose**: Ensure consistent spatial representation
-- **Checks Performed**:
-  - Standardize coordinates according to location specifications (lat/lon or UTM)
-  - Verify coordinate arrays match across all files for a location
-  - Validate spatial coordinate integrity and consistency
-
-#### Coordinate Transformation Specifications
-
-#### Overview
-
-The tidal hindcast dataset includes locations that use different coordinate systems. A standardized transformation process ensures all data is consistently represented in geographic coordinates (latitude/longitude) for analysis and visualization.
-
-## Coordinate Systems by Location
-
-| Location              | Original Coordinate System | Transformation Required |
-| --------------------- | -------------------------- | ----------------------- |
-| Aleutian Islands      | Geographic (lat/lon)       | No                      |
-| Cook Inlet            | Geographic (lat/lon)       | No                      |
-| Western Passage       | UTM Zone 19 (NAD83)        | Yes                     |
-| Piscataqua River      | UTM Zone 19 (NAD83)        | Yes                     |
-| Puget Sound           | UTM Zone 10 (NAD83)        | Yes                     |
-
-## Transformation Process
-
-### Input Coordinate Reference Systems
-
-- **Geographic Coordinates**: WGS84 datum (World Geodetic System 1984)
-- **UTM Coordinates**: NAD83 datum (North American Datum 1983) with zone-specific projections
-  - Western Passage: UTM Zone 19N
-  - Piscataqua River: UTM Zone 19N
-  - Puget Sound: UTM Zone 10N
-
-### Output Coordinate Reference System
-All data is transformed to a standardized geographic coordinate system:
-- **Projection**: Latitude/Longitude
-- **Datum**: WGS84
-- **Ellipsoid**: WGS84
-- **Angular Units**: Decimal degrees
-
-### Transformation Implementation
-
-The coordinate transformation process includes the following steps:
-
-1. **System Detection**:
-   - Identify coordinate system from dataset attributes (`CoordinateSystem`)
-   - Detect if transformation is required based on location configuration
-
-2. **Transformer Creation**:
-   - For geographic coordinates (Aleutian Islands, Cook Inlet): No transformation required
-   - For UTM coordinates (Western Passage, Piscataqua River, Puget Sound):
-     - Create transformer from source UTM projection to WGS84
-     - Source CRS defined by EPSG code based on UTM zone
-
-3. **Coordinate Processing**:
-   - Transform node coordinates (original grid vertices)
-   - Transform cell center coordinates (centroids of triangular elements)
-   - Normalize longitudes to range [-180, 180] to handle date line crossing
-
-4. **Validation Procedures**:
-   - Verify latitude values are within valid range [-90, 90]
-   - Verify longitude values are within valid range [-180, 180]
-   - Verify that cell centers lie within their triangular faces
-   - Handle special cases for triangles crossing the international date line
-
-## Projection String Limitations
-
-While the original data files contain projection string information for some locations, these strings could not be used directly due to several issues:
-
-1. **Inconsistent Format**: The projection strings in the data files use non-standard formats and degree-minute notations (e.g., `-70d10` instead of decimal degrees `-70.16667`).
-
-2. **Incomplete Parameters**: Some projection strings lack important parameters required for accurate transformation.
-
-3. **UTM Zone Information**: For locations like Puget Sound, the projection string is listed as "none" despite using a UTM coordinate system.
-
-4. **Verification Challenges**: The original projection strings produced inconsistent results when plotted on maps.
-
-Due to these limitations, the transformation process relies on explicitly defined UTM zone parameters for each location rather than parsing the projection strings from the data files. This approach ensures consistent and accurate coordinate transformations across all datasets.
-
-## Coordinate Components
-
-The standardized coordinate information includes:
-
-| Component           | Description                                            |
-| ------------------- | ------------------------------------------------------ |
-| lat_centers         | Latitude values at cell/element centers                |
-| lon_centers         | Longitude values at cell/element centers               |
-| lat_nodes           | Latitude values at mesh nodes/vertices                 |
-| lon_nodes           | Longitude values at mesh nodes/vertices                |
-| lat_face_nodes      | Latitude values of nodes forming each triangular face  |
-| lon_face_nodes      | Longitude values of nodes forming each triangular face |
-
-## Original Data Quality Report
-
-| Label                      | Specification                                               |
-| -------                    | ---------------                                             |
-| Completeness               | Full spatial and temporal coverage with few exceptions      |
-|                            | Piscataqua River Missing Sigma Layer                        |
-| Known Data Gaps            | Puget Sound missing one day (2015-12-31)                    |
-| Files with Issues          | AK Aleutian Islands: MD_AIS_west_hrBathy_0370.nc (excluded) |
-|                            | AK Cook Inlet: cki_0366.nc (excluded)                       |
-|                            | NH Piscataqua River: PIR_0368.nc (excluded)                 |
-| Quality Assessment Methods | FVCOM model validation against observational data           |
-| Flagging System            | No flags in original data                                   |
-
-### 4. Global Attribute Equality Verification
-
-- **Purpose**: Ensure consistent metadata across files
-- **Checks Performed**:
-  - Compare global attributes across files for consistency
-  - Identify and report attribute mismatches
-  - Allow configured exclusions for attributes that may vary (e.g., history)
-
-### 5. Dataset Structure Equality Verification
-
-- **Purpose**: Ensure consistent structure across dataset files
-- **Checks Performed**:
-  - Verify consistent variable names across files
-  - Validate dimension definitions match
-  - Confirm coordinate definitions are consistent
-  - Check attribute consistency for all components
-
-## Quality Control Actions
-
-The verification system implements several actions upon finding quality issues:
-
-| Action                         | Implementation                                                               | Details                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------- | ---
-| Data Filtering                 | Exclusion of problematic files listed in configuration                       | Skip files manually specified in `config.py`             |
-| Verification Tracking          | Generation of timestamped tracking files for each verification stage         | Track timestamps for integrity and downstream processing |
-| Temporal Coverage Validation   | Verification of complete temporal coverage from start to end date            |
-| Time Series Repair             | Identification of missing or duplicated timestamps | Use `"time_specification": "drop_duplicate_timestamps_keep_strategy": "first"` to handle duplicate timestamps |
-| Spatial Integrity Validation   | Confirmation of correct coordinate system implementation                     | Verify that face center points are within node coordinates. |
-
-
 ## Partition Specifications
 
 | Location           | Partition Frequency | Approximate Size per Partition |
 | ------------------ | ------------------- | -----------------------------  |
 | Aleutian Islands   | 5D (5 days)         | 30 GB per partition            |
-| Cook Inlet         | M (Monthly)         | ~35GB per partition            |
-| Western Passage    | M (Monthly)         | ~50GB per partition            |
-| Piscataqua River   | M (Monthly)         | ~67GB per partition            |
+| Cook Inlet         | 1M (Monthly)        | ~35GB per partition            |
+| Southeast Alaska   | 5D (5 days)         | ~30GB per partition            |
+| Western Passage    | 1M (Monthly)        | ~50GB per partition            |
+| Piscataqua River   | 1M (Monthly)        | ~67GB per partition            |
 | Puget Sound        | 5D (5 days)         | 30 GB per partition            |
 # Data Levels and Processing Pipeline
 
@@ -1088,22 +938,43 @@ Where:
 
 # Running the Processing Workflow
 
-## Usage
+## Environment Setup (`pixi`)
 
-The unified orchestrator dispatches the whole workflow (raw → b5) for a location
-as a chain of SLURM jobs. List the available steps with:
+This repository uses [pixi](https://pixi.sh) with locked dependencies (`pyproject.toml` and `pixi.lock`).
+On Kestrel, install the locked environment once from a login node before submitting SLURM jobs:
 
 ```bash
-python run.py --list-steps
+pixi install --locked
 ```
 
-Run the full workflow, resume from a step, or check status:
+For local development and testing:
 
 ```bash
-python run.py <location>                 # full run
-python run.py <location> --from vap      # resume from a step
-python run.py <location> --status        # per-level status, no submission
-python run.py <location> --dry-run       # print the SLURM plan, submit nothing
+pixi run -e dev test
+pixi run -e dev render-readme
+```
+
+## Usage
+
+The unified orchestrator dispatches the workflow (`verify` -> `standardize` -> `partition` -> `vap` -> `zarr` / `summary` / `upload`) for a location as a chain of SLURM jobs wired with `--dependency=afterok`.
+
+```bash
+pixi run python run.py --list-steps                 # list steps and sub-products
+pixi run python run.py cook_inlet                   # full run
+pixi run python run.py cook_inlet --from vap        # resume from a step
+pixi run python run.py cook_inlet --only zarr       # build the b1_vap Zarr v3 store
+pixi run python run.py cook_inlet --status          # per-level status, no submission
+pixi run python run.py cook_inlet --dry-run         # print the SLURM plan, submit nothing
+```
+
+## Maintenance & Verification Scripts
+
+```bash
+# Check Zarr v3 store structure and chunk counts (safe on login node)
+pixi run python scripts/maintenance/check_zarr_store.py southeast_alaska
+
+# Run IOOS CF/ACDD compliance-checker on a NetCDF file or Zarr v3 store
+uv run scripts/maintenance/check_metadata_compliance.py <path-to-nc-or-zarr>
 ```
 
 # Included Metadata
@@ -1152,7 +1023,7 @@ Base Path: `/projects/hindcastra/Tidal/datasets/<location>/`
 
 # Marine Energy Atlas Visualization Specification
 
-{{< include "me_atlas_high_resolution_tidal_data_qoi_visualization_specification.md" >}}
+See the [Marine Energy Atlas Visualization Specification](./atlas/me_atlas_high_resolution_tidal_data_qoi_visualization_specification.md) for full details on Atlas QOI layers, color scales, and formulas.
 
 
 # Acknowledgement
@@ -1165,253 +1036,29 @@ display(Markdown(attrs['acknowledgement']))
 
 # Citation
 
-# References
+```{python}
+#| echo: false
 
-
-<!--
-## Description
-
-What is this data in two sentences
-
-Original model output is stored in NLR managed long term storage for a period of X years
-
-Standardized data transforms raw model output data into a common format and includes:
-
-* Time validation and conversion to a standard format
-* Coordinate validation and conversion to a standard format
-* Addition of calculated engineering values specific to tidal energy development including:
-    * Flow Velocity
-        * Averaged and at each depth layer
-    * Flow Direction
-        * Averaged and at each depth layer
-    * Power Density
-        * Averaged and at each depth layer
-    * Depth
-* Organization of files my month
-* Common metadata descriptions (`attrs`) in all files detailing data generation specifications,
-  conventions, and other relevant information
-* Unified variable is all datasets including units, name, and descriptions
-
-The development of this dataset was funded by the U.S. Department of Energy's
-Hydropower and Hydrokinetic Office (H2O)
-to improve our understanding of the U.S. tidal energy resource and to provide
-critical information for tidal energy project development and tidal energy
-converter design.
-
-## Data Format
-
-Standardized data is provided in netCDF4 format.
-
-
-## Available Data
-
-The following U.S. regions will be added to this dataset under the given `domain` names:
-
-| Dataset                 | Duration      | Frequency        | Start                    | End                      | Count         |
-| ----------------------- | ------------- | ---------------- | ------------------------ | ------------------------ | ------------- |
-| `AK_Aleutian_Islands`   | 365 Days      | Hourly           | 2010-06-03 00:00         | 2011-06-02 23:30         | 8760          |
-| `AK_Cook_Inlet`         | 365 Days      | Hourly           | 2005-01-01 00:00         | 2005-12-31 23:30         | 8760          |
-| `ME_Western_Passage`    | 365 Days      | Half Hourly      | 2017-01-01 00:00         | 2017-12-31 23:30         | 17520         |
-| `NH_Piscataqua River`   | 365 Days      | Half Hourly      | 2007-01-01 00:00         | 2007-12-31 23:30         | 17520         |
-| `WA_Puget_Sound`        | 365 Days      | Half Hourly      | 2015-01-01 00:00         | 2015-12-31 23:30         | 17520         |
-
-
-### Temporal Descriptions
-
-| Dataset                 | Duration      | Frequency        | Start                    | End                      | Count         |
-| ----------------------- | ------------- | ---------------- | ------------------------ | ------------------------ | ------------- |
-| `AK_Aleutian_Islands`   | 365 Days      | Hourly           | 2010-06-03 00:00         | 2011-06-02 23:30         | 8760          |
-| `AK_Cook_Inlet`         | 365 Days      | Hourly           | 2005-01-01 00:00         | 2005-12-31 23:30         | 8760          |
-| `ME_Western_Passage`    | 365 Days      | Half Hourly      | 2017-01-01 00:00         | 2017-12-31 23:30         | 17520         |
-| `NH_Piscataqua River`   | 365 Days      | Half Hourly      | 2007-01-01 00:00         | 2007-12-31 23:30         | 17520         |
-| `WA_Puget_Sound`        | 365 Days      | Half Hourly      | 2015-01-01 00:00         | 2015-12-31 23:30         | 17520         |
-
-### Location Descriptions
-
-| Location               | Grid Type               | Avg Resolution    | Count         | Lat Min   | Lat Max   | Lon Min   | Lon Max   |
-| ---------------------- | --------------------    | ----------------- | ------------- | --------- | --------- | --------- | --------- |
-| `AK_Aleutian_Islands`  | Unstructured Triangular | `nan`             | `nan`         | `nan`     | `nan`     | `nan`     | `nan`     |
-| `AK_Cook_Inlet`        | Unstructured Triangular | `nan`             | `nan`         | `nan`     | `nan`     | `nan`     | `nan`     |
-| `ME_Western_Passages`  | Unstructured Triangular | `nan`             | `nan`         | `nan`     | `nan`     | `nan`     | `nan`     |
-| `NH_Piscataqua River`  | Unstructured Triangular | `nan`             | `nan`         | `nan`     | `nan`     | `nan`     | `nan`     |
-| `WA_Puget_Sound`       | Unstructured Triangular | `nan`             | `nan`         | `nan`     | `nan`     | `nan`     | `nan`     |
-
-
-### Coordinate Descriptions
-
-Coordinates define the reference system for specifying spatial and temporal positions within a dataset. In this dataset, coordinates enable selection of data points by location and time, such as extracting a time series at a specific latitude and longitude that includes velocity across all depths.
-
-
-| Accessor | Name       | Units              | Description                          | Convention                                                                                              |
-| -------  | ---------- | ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `lat`    | Latitude   | Degrees North      | North-south position.                | [CF](https://cfconventions.org/cf-conventions/cf-conventions.html#latitude-coordinate)                 |
-| `lon`    | Longitude  | Degrees East       | East-west position.                  | [CF](https://cfconventions.org/cf-conventions/cf-conventions.html#longitude-coordinate)                |
-| `time`   | Time       | Seconds since 1970 | UTC time since Unix epoch.           | [CF](https://cfconventions.org/cf-conventions/cf-conventions.html#time-coordinate)                     |
-| `depth`  | Depth      | Meter              | Vertical distance below the surface. | [CF](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#depth) |
-
-
-### Variable Descriptions
-
-The following variables are included in each dataset:
-
-| Accessor            | Name                                    | Units | Dimensions            | Convention                                                                                                                    |
-| ---                 | ---                                     | ---   | ---                   | ---                                                                                                                           |
-| `u`                 | Eastward Water Velocity                 | m s-1 | time, lat, lon, depth | [`eastward_sea_water_velocity`](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#eastward_sea_water_velocity)  |
-| `v`                 | Northward Water Velocity                | m s-1 | time, lat, lon, depth | [`northward_sea_water_velocity`](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#northward_sea_water_velocity) |
-| `ww`                | Upward Water Velocity                   | m s-1 | time, lat, lon, depth | [`upward_sea_water_velocity`](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#upward_sea_water_velocity)    |
-| `vap_ua`            | Depth Averaged Eastward Water Velocity  | m s-1 | time, lat, lon        | [`eastward_sea_water_velocity`](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#eastward_sea_water_velocity)  |
-| `vap_va`            | Depth Averaged Northward Water Velocity | m s-1 | time, lat, lon        | [`northward_sea_water_velocity`](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#northward_sea_water_velocity) |
-| `vap_current_speed` | Calculated Current Speed                | m s-1 | time, lat, lon, depth | [`sea_water_speed`](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#sea_water_speed) |
-| `vap_power_density` | Depth Averaged Northward Water Velocity | m s-1 | time, lat, lon        | [CF](https://cfconventions.org/Data/cf-standard-names/current/build/cf-standard-name-table.html#northward_sea_water_velocity) |
-
-
-## Model Specifications
-
-| Attribute                               | Description                                                                                         |
-| ------------------------                | --------------------------------------------------------------------------------------------------- |
-| Model                                   | [FVCOM 4.3.1](https://www.fvcom.org/)                                                                     |
-| Dimensions                              | 3D                                                                                                  |
-| Horizontal Resolution                   | Grid node and element points                                                                        |
-| Vertical Resolution                     | 10 uniform sigma-stretched coordinates                                                              |
-| Horizontal Coordinates                  | Latitude and longitude, UTM zone, State Plane                                                       |
-| Vertical Datum                          | Mean Sea Level (MSL), NAVD88                                                                        |
-| Temporal Resolution                     | Hourly, three hourly, daily                                                                         |
-| Wetting & Drying Feature                | Activated                                                                                           |
-| Boundary Forcing                        | 12 tidal constituents from OSU TPXO Tide Models                                                     |
-| Wind                                    | ERA5 or CFSv2                                                                                       |
-| IEC Standards                           | IEC TS 62600-201, 2015                                                                              |
-| Wave-current interaction                | Not considered (small waves in study domain)                                                        |
-| Atmospheric forcing                     | Not considered (wind and pressure effects negligible)                                               |
-| Seawater density, salinity, temperature | Not considered (small estuarine flow in domain)                                                     |
-
-
-# Accessing Data
-
-
-## Python Examples
-
-Example scripts to extract tidal data are.
-
-The easiest way to access and extract data from the Resource eXtraction tool
-[`rex`](https://github.com/NatLabRockies/rex)
-
-To use `rex` with [`HSDS`](https://github.com/NatLabRockies/hsds-examples) you will need
-to install `h5pyd`:
-
-```
-pip install h5pyd
+display(Markdown(attrs['citation']))
 ```
 
-Next you'll need to configure HSDS:
+# License
 
-```
-hsconfigure
-```
+This software is licensed under the BSD 3-Clause License.
 
-and enter at the prompt:
+Copyright 2025 Alliance for Energy Innovation, LLC
 
-```
-hs_endpoint = https://developer.nlr.gov/api/hsds
-hs_username =
-hs_password =
-hs_api_key = 3K3JQbjZmWctY0xmIfSYvYgtIcM3CN0cb1Y2w9bf
-```
+NOTICE: This software was developed at least in part by Alliance for Energy Innovation, LLC
+("Alliance") under Contract No. DE-AC36-08GO28308 with the U.S. Department of Energy and the U.S.
+Government retains for itself and others acting on its behalf a nonexclusive, paid-up, irrevocable
+worldwide license in the software to reproduce, prepare derivative works, distribute copies to the
+public, perform publicly and display publicly, and to permit others to do so.
 
-**IMPORTANT: The example API key here is for demonstation and is rate-limited per IP. To get your own API key, visit https://developer.nlr.gov/signup/**
+# Contact
 
-You can also add the above contents to a configuration file at `~/.hscfg`
+Please use GitHub issues for bug reports and feature requests. For other inquiries, contact the [NLR Marine Energy Resource Characterization Team][nlr_rc].
 
 
-```python
-from rex import ResourceX
-
-wave_file = '/nlr/US_wave/West_Coast/West_Coast_wave_2010.h5'
-with ResourceX(wave_file, hsds=True) as f:
-    meta = f.meta
-    time_index = f.time_index
-    swh = f['significant_wave_height']
-```
-
-`rex` also allows easy extraction of the nearest site to a desired (lat, lon)
-location:
-
-```python
-from rex import ResourceX
-
-wave_file = '/nlr/US_wave/West_Coast/West_Coast_wave_2010.h5'
-lat_lon = (34.399408, -119.841181)
-with ResourceX(wave_file, hsds=True) as f:
-    lat_lon_swh = f.get_lat_lon_df('significant_wave_height', lat_lon)
-```
-
-or to extract all sites in a given region:
-
-```python
-from rex import ResourceX
-
-wave_file = '/nlr/US_wave/West_Coast/West_Coast_wave_2010.h5'
-jurisdication='California'
-with ResourceX(wave_file, hsds=True) as f:
-    ca_swh = f.get_region_df('significant_wave_height', jurisdiction,
-                             region_col='jurisdiction')
-```
-
-If you would rather access the US Wave data directly using h5pyd:
-
-```python
-# Extract the average wave height
-import h5pyd
-import pandas as pd
-
-# Open .h5 file
-with h5pyd.File('/nlr/US_wave/West_Coast/West_Coast_wave_2010.h5', mode='r') as f:
-    # Extract meta data and convert from records array to DataFrame
-    meta = pd.DataFrame(f['meta'][...])
-    # Significant Wave Height
-    swh = f['significant_wave_height']
-    # Extract scale factor
-    scale_factor = swh.attrs['scale_factor']
-    # Extract, average, and unscale wave height
-    mean_swh = swh[...].mean(axis=0) / scale_factor
-
-# Add mean wave height to meta data
-meta['Average Wave Height'] = mean_swh
-```
-
-```python
-# Extract time-series data for a single site
-import h5pyd
-import pandas as pd
-
-# Open .h5 file
-with h5pyd.File('/nlr/US_wave/West_Coast/West_Coast_wave_2010.h5', mode='r') as f:
-    # Extract time_index and convert to datetime
-    # NOTE: time_index is saved as byte-strings and must be decoded
-    time_index = pd.to_datetime(f['time_index'][...].astype(str))
-    # Initialize DataFrame to store time-series data
-    time_series = pd.DataFrame(index=time_index)
-    # Extract wave height, direction, and period
-    for var in ['significant_wave_height', 'mean_wave_direction',
-                'mean_absolute_period']:
-    	# Get dataset
-    	ds = f[var]
-    	# Extract scale factor
-    	scale_factor = ds.attrs['scale_factor']
-    	# Extract site 100 and add to DataFrame
-    	time_series[var] = ds[:, 100] / scale_factor
-```
-## References
-
-Please cite the most relevant publication below when referencing this dataset:
-
-1) [Wu, Wei-Cheng, et al. "Development and validation of a high-resolution regional wave hindcast model for US West Coast wave resource characterization." Renewable Energy 152 (2020): 736-753.](https://www.osti.gov/biblio/1599105)
-2) [Yang, Z., G. García-Medina, W. Wu, and T. Wang, 2020. Characteristics and variability of the Nearshore Wave Resource on the U.S. West Coast. Energy.](https://doi.org/10.1016/j.energy.2020.117818)
-3) [Yang, Zhaoqing, et al. High-Resolution Regional Wave Hindcast for the US West Coast. No. PNNL-28107. Pacific Northwest National Lab.(PNNL), Richland, WA (United States), 2018.](https://doi.org/10.2172/1573061)
-4) [Ahn, S. V.S. Neary, Allahdadi, N. and R. He, Nearshore wave energy resource characterization along the East Coast of the United States, Renewable Energy, 2021, 172](https://doi.org/10.1016/j.renene.2021.03.037)
-5) [Yang, Z. and V.S. Neary, High-resolution hindcasts for U.S. wave energy resource characterization. International Marine Energy Journal, 2020, 3, 65-71](https://doi.org/10.36688/imej.3.65-71)
-6) [Allahdadi, M.N., He, R., and Neary, V.S.: Predicting ocean waves along the US East Coast during energetic winter storms: sensitivity to whitecapping parameterizations, Ocean Sci., 2019, 15, 691-715](https://doi.org/10.5194/os-15-691-2019)
-7) [Allahdadi, M.N., Gunawan, J. Lai, R. He, V.S. Neary, Development and validation of a regional-scale high-resolution unstructured model for wave energy resource characterization along the US East Coast, Renewable Energy, 2019, 136, 500-511](https://doi.org/10.1016/j.renene.2019.01.020)
--->
 
 ## Disclaimer and Attribution
 
@@ -1447,9 +1094,17 @@ any such publication consistent with respective professional practice.
 
 
 [aws_tidal_data]: https://data.openei.org/s3_viewer?bucket=marine-energy-data
-[me_atlas]: https://maps.nlr.gov/marine-energy-atlas/data-viewer/data-library/layers?vL=WavePowerMerged
-[wpto_resource_char]: https://www.energy.gov/cmei/water/marine-energy-resource-assessment-and-characterization
+[me_atlas]: https://maps.nlr.gov/marine-energy-atlas
+[merc_docs]: https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/
+[openei]: https://openei.org/wiki/Marine_and_Hydrokinetic_Technology_Database
+[h2o_resource_char]: https://www.energy.gov/cmei/water/marine-energy-resource-assessment-and-characterization
 [pnnl_resource_char]: https://www.pnnl.gov/marine-energy-resource-characterization
 [nlr_resource_char]: https://www.nlr.gov/water/resource-characterization
+[nlr_rc]: mailto:marineresource@nlr.gov
+[snl]: https://www.sandia.gov
+[kestrel]: https://www.nlr.gov/hpc/kestrel-computing-system.html
+[fvcom]: http://fvcom.smast.umassd.edu/fvcom
+[iec_tc114]: https://www.iec.ch/dyn/www/f?p=103:7:::::FSP_ORG_ID:1316
+[cf_conventions]: https://cfconventions.org
 [navd88]: https://en.wikipedia.org/wiki/North_American_Vertical_Datum_of_1988
 [this_repo]: https://github.com/US-Marine-Energy-Resource/tidal-fvcom-high-resolution-tidal-hindcast
