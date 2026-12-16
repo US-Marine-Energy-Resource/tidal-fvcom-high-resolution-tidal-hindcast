@@ -1036,9 +1036,10 @@ Elhwa2 ;
         # The DOI that has been registered for this dataset, if applicable.
         "doi": None,
         # Source: Global, ACDD, IOOS
-        # CF attribute for identifying the featureType.
-        # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.12/cf-conventions.html#table-feature-types
-        "featureType": "timeSeriesProfile",
+        # Omitted: CF featureType applies only to Discrete Sampling Geometries
+        # (point/station observations), not 3D UGRID unstructured mesh models.
+        # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.14/cf-conventions.html#_features_and_feature_types
+        # "featureType": "timeSeries",
         # Source: IOOS
         # URL for background information about this dataset.
         "infoURL": "https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/",

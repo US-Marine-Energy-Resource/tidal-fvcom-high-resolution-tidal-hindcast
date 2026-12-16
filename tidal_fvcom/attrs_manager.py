@@ -859,8 +859,10 @@ grid resolution is under 500 meters, predominantly in areas of significant tidal
         # The DOI that has been registered for this dataset, if applicable.
         "doi": config_global_attrs["doi"],
         # Source: Global, ACDD, IOOS
-        # CF attribute for identifying the featureType.
-        "featureType": config_global_attrs["featureType"],
+        # Omitted: CF featureType applies only to Discrete Sampling Geometries
+        # (point/station observations), not 3D UGRID unstructured mesh models.
+        # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.14/cf-conventions.html#_features_and_feature_types
+        # "featureType": config_global_attrs["featureType"],
         # Source: ACDD
         # Describes the data's 2D or 3D geospatial extent in OGC's Well-Known Text (WKT)
         # Geometry format. The actual WKT polygon is stored in the meta_mesh_exterior_boundary_wkt
