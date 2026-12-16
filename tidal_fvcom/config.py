@@ -494,7 +494,7 @@ config = {
             "dimensions": ["face"],
             "attributes": {
                 "long_name": "Bathymetry",
-                "standard_name": "sea_surface_depth_below_geoid",
+                "standard_name": "sea_floor_depth_below_geoid",
                 "units": "m",
                 "positive": "down",
                 "grid": "grid1 grid3",
