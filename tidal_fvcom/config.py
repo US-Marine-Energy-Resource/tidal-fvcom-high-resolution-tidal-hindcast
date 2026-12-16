@@ -1027,7 +1027,7 @@ Elhwa2 ;
         # Source: IOOS
         # The URL of the individuals or institutions that contributed to the creation
         # of this data.
-        "contributor_url": "https://www.pnnl.gov, www.nlr.gov",
+        "contributor_url": "https://www.pnnl.gov, https://www.nlr.gov",
         # Source: Global, ACDD
         # A user-friendly description of the dataset. It should provide enough context
         # about the data for new users to quickly understand how the data can be used.
