@@ -365,8 +365,8 @@ config = {
                 "standard_name": "latitude",
                 "units": "degrees_north",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-90",
-                "valid_max": "90",
+                "valid_min": -90.0,
+                "valid_max": 90.0,
             },
         },
         "lon_node": {
@@ -378,8 +378,8 @@ config = {
                 "standard_name": "longitude",
                 "units": "degrees_east",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-180",
-                "valid_max": "180",
+                "valid_min": -180.0,
+                "valid_max": 180.0,
             },
         },
         # Face Center
@@ -392,8 +392,8 @@ config = {
                 "standard_name": "latitude",
                 "units": "degrees_north",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-90",
-                "valid_max": "90",
+                "valid_min": -90.0,
+                "valid_max": 90.0,
             },
         },
         "lon_center": {
@@ -405,8 +405,8 @@ config = {
                 "standard_name": "longitude",
                 "units": "degrees_east",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-180",
-                "valid_max": "180",
+                "valid_min": -180.0,
+                "valid_max": 180.0,
             },
         },
         "face": {
@@ -535,8 +535,8 @@ config = {
                     "velocity vector is pointing (the destination of flow). The direction is a bearing in the usual "
                     "geographical sense, measured positive clockwise from true north."
                 ),
-                "valid_min": "0.0",
-                "valid_max": "360.0",
+                "valid_min": 0.0,
+                "valid_max": 360.0,
                 "grid": "fvcom_grid",
                 "type": "data",
                 "mesh": "fvcom_mesh",
@@ -558,8 +558,8 @@ config = {
                     "velocity vector is coming (the source of flow). The direction is a bearing in the usual "
                     "geographical sense, measured positive clockwise from true north."
                 ),
-                "valid_min": "0.0",
-                "valid_max": "360.0",
+                "valid_min": 0.0,
+                "valid_max": 360.0,
                 "grid": "fvcom_grid",
                 "type": "data",
                 "mesh": "fvcom_mesh",
