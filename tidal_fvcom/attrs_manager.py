@@ -941,6 +941,9 @@ grid resolution is under 500 meters, predominantly in areas of significant tidal
         # Source: IOOS
         # URL for background information about this dataset.
         "infoURL": config_global_attrs["infoURL"],
+        # Source: CF, ACDD
+        # Institution where the original data was produced.
+        "institution": config_global_attrs["institution"],
         # Source: Global
         "inputs": str(input_files),
         "input_history_json": input_history_json,
