@@ -4,9 +4,9 @@ config = {
     "dataset": {
         "label": "High Resolution Tidal Hindcast",
         "name": "doe_h2o_high_res_tidal",
-        "version": "1.1.0",
-        "gis_output_version": "1.1.0",
-        "development_version": "1.1.0",
+        "version": "2.0.0",
+        "gis_output_version": "2.0.0",
+        "development_version": "2.0.0",
         "issue_date": "2026-12-16",
         "encoding": {
             "var": {
@@ -37,8 +37,8 @@ config = {
         "xarray_netcdf4_engine": "h5netcdf",
     },
     "code": {
-        "version": "1.1.0",
-        "development_version": "1.1.0",
+        "version": "2.0.0",
+        "development_version": "2.0.0",
     },
     "partition": {
         # Configuration for spatial partitioning of parquet files
@@ -52,7 +52,7 @@ config = {
         # Manifest specification version (format of the manifest structure)
         "spec_version": "2.0.0",
         # Manifest version, used as is for the output dir and file name
-        "version": "1.1.0",
+        "version": "2.0.0",
         # Locations released at this dataset version. Only these go in the manifest.
         # Older locations stay in the older manifest versions.
         "locations": ["southeast_alaska"],
