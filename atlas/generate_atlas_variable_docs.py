@@ -43,7 +43,7 @@ from tidal_fvcom.variable_registry import VARIABLE_REGISTRY, SIGMA_LAYER_COUNT_P
 # =============================================================================
 
 # Path to NLR template (.dotx)
-NLR_TEMPLATE_PATH = Path(__file__).parent / "nrel-report-template (1).dotx"
+NLR_TEMPLATE_PATH = Path(__file__).parent / "nlr-report-template.dotx"
 
 # Style mappings: our generic names -> NLR style names
 NLR_STYLES = {
@@ -2146,317 +2146,34 @@ def create_document(use_nlr_template=True):
     return doc
 
 
-# =============================================================================
-# Markdown Generation for MkDocs
-# =============================================================================
-
-# LaTeX equations for each variable (matching the OMML equations)
-LATEX_EQUATIONS = {
-    "mean_current_speed": r"\bar{\bar{U}} = \text{mean}\left(\left[\text{mean}(U_{1,t}, \ldots, U_{N_\sigma,t}) \text{ for } t=1,\ldots,T\right]\right)",
-    "mean_power_density": r"\bar{\bar{P}} = \text{mean}\left(\left[\text{mean}(P_{1,t}, \ldots, P_{N_\sigma,t}) \text{ for } t=1,\ldots,T\right]\right)",
-    "p95_current_speed": r"U_{95} = P_{95}\left(\left[\max(U_{1,t}, \ldots, U_{N_\sigma,t}) \text{ for } t=1,\ldots,T\right]\right)",
-    "min_water_depth": r"d_{\min} = \min_t(h + \zeta_t)",
-    "max_water_depth": r"d_{\max} = \max_t(h + \zeta_t)",
-    "grid_resolution": r"R = \frac{1}{3}(d_1 + d_2 + d_3)",
-}
-
-
-def to_kebab_case(text: str) -> str:
-    """Convert text to kebab-case for anchor links."""
-    # Convert to lowercase, replace spaces and special chars with hyphens
-    text = text.lower()
-    text = re.sub(r"[^a-z0-9]+", "-", text)
-    text = text.strip("-")
-    return text
-
-
-def generate_markdown() -> str:
-    """
-    Generate MkDocs-compatible markdown documentation.
-
-    Returns the markdown content as a string.
-    """
-    lines = []
-
-    # Title
-    lines.append("# Tidal Hindcast Variable Documentation")
-    lines.append("")
-    lines.append("Technical documentation for user-facing variables displayed on the Marine Energy Atlas for the H2O High Resolution Tidal Hindcast dataset.")
-    lines.append("")
-
-    # Overview section
-    lines.append("## Overview")
-    lines.append("")
-    lines.append(
-        "This document provides documentation for the user-facing variables displayed on the "
-        "Marine Energy Atlas for the H2O High Resolution Tidal Hindcast dataset. Each variable "
-        "includes a short summary suitable for information popups, as well as complete technical "
-        "documentation including formulas, calculation methodology, and references."
-    )
-    lines.append("")
-    lines.append("!!! warning \"Data Limitations\"")
-    lines.append(
-        "    This dataset is derived from numerical model simulations, not "
-        "direct measurements. Results are based on a single hindcast year, which may not capture "
-        "interannual variability in tidal energy resources. Model validation has been performed "
-        "against observations at available measurement stations, but uncertainties exist, "
-        "particularly in areas with complex bathymetry or limited observational data."
-    )
-    lines.append("")
-
-    # Quick reference table
-    lines.append("## Variable Quick Reference")
-    lines.append("")
-    lines.append("| Variable | Internal Name | Units | Description |")
-    lines.append("|----------|---------------|-------|-------------|")
-    for var_key, var_data in ATLAS_VARIABLES.items():
-        anchor = to_kebab_case(var_data["display_name"])
-        name_link = f"[{var_data['display_name']}](#{anchor})"
-        lines.append(f"| {name_link} | `{var_data['column_name']}` | {var_data['units']} | {var_data['one_liner']} |")
-    lines.append("")
-
-    # Definitions section
-    lines.append("## Definitions")
-    lines.append("")
-    lines.append(
-        "This section defines technical terms, mathematical symbols, and acronyms used "
-        "throughout this document and in the dataset metadata."
-    )
-    lines.append("")
-
-    # Technical Terms
-    lines.append("### Technical Terms")
-    lines.append("")
-    for term, definition in TECHNICAL_DEFINITIONS.items():
-        lines.append(f"**{term}**")
-        lines.append("")
-        if isinstance(definition, str):
-            lines.append(definition)
-        elif isinstance(definition, dict):
-            # Handle complex definitions with text arrays
-            if "text" in definition:
-                for text_block in definition["text"]:
-                    lines.append(text_block)
-                    lines.append("")
-            # Include table data if present (sigma layers)
-            if "tables" in definition:
-                for table_spec in definition["tables"]:
-                    lines.append(f"**{table_spec['caption']}**")
-                    lines.append("")
-                    headers = table_spec["headers"]
-                    lines.append("| " + " | ".join(headers) + " |")
-                    lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
-                    # Get data rows
-                    data = table_spec["data"]
-                    num_rows = len(list(data.values())[0])
-                    for i in range(num_rows):
-                        row = [str(data[h][i]) for h in headers]
-                        lines.append("| " + " | ".join(row) + " |")
-                    lines.append("")
-            if "text_after_tables" in definition:
-                for text_block in definition["text_after_tables"]:
-                    lines.append(text_block)
-                    lines.append("")
-            if "tables_after_text" in definition:
-                for table_spec in definition["tables_after_text"]:
-                    lines.append(f"**{table_spec['caption']}**")
-                    lines.append("")
-                    headers = table_spec["headers"]
-                    lines.append("| " + " | ".join(headers) + " |")
-                    lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
-                    data = table_spec["data"]
-                    num_rows = len(list(data.values())[0])
-                    for i in range(num_rows):
-                        row = [str(data[h][i]) for h in headers]
-                        lines.append("| " + " | ".join(row) + " |")
-                    lines.append("")
-            if "text_final" in definition:
-                for text_block in definition["text_final"]:
-                    lines.append(text_block)
-                    lines.append("")
-        lines.append("")
-
-    # Symbols
-    lines.append("### Symbols")
-    lines.append("")
-    lines.append("| Symbol | Definition |")
-    lines.append("|--------|------------|")
-    for symbol, definition in SYMBOL_DEFINITIONS.items():
-        # Escape pipe characters in definition
-        def_escaped = definition.replace("|", "\\|") if isinstance(definition, str) else str(definition).replace("|", "\\|")
-        lines.append(f"| {symbol} | {def_escaped} |")
-    lines.append("")
-
-    # Acronyms
-    lines.append("### Acronyms")
-    lines.append("")
-    lines.append("| Acronym | Definition |")
-    lines.append("|---------|------------|")
-    for acronym, definition in ACRONYM_DEFINITIONS.items():
-        # Truncate long definitions for table, escape pipes
-        def_text = definition if isinstance(definition, str) else str(definition)
-        def_escaped = def_text.replace("|", "\\|")
-        # Keep first sentence for brevity in table
-        first_sentence = def_escaped.split(". ")[0] + "."
-        lines.append(f"| {acronym} | {first_sentence} |")
-    lines.append("")
-
-    # Variable Documentation
-    lines.append("## Variable Documentation")
-    lines.append("")
-
-    for var_key, var_data in ATLAS_VARIABLES.items():
-        anchor = to_kebab_case(var_data["display_name"])
-
-        # H3: Variable Name with anchor
-        lines.append(f"### {var_data['display_name']} {{#{anchor}}}")
-        lines.append("")
-
-        # Metadata box
-        lines.append(f"**Internal Name:** `{var_data['column_name']}`  ")
-        lines.append(f"**Units:** {var_data['units']}")
-        lines.append("")
-
-        # One-liner (short description)
-        lines.append(f"> {var_data['one_liner']}")
-        lines.append("")
-
-        # Complete description
-        lines.append("#### Description")
-        lines.append("")
-        # Split description into paragraphs
-        desc_paragraphs = var_data["complete_description"].split("\n\n")
-        for para in desc_paragraphs:
-            lines.append(para.strip())
-            lines.append("")
-
-        # Equation
-        if var_key in LATEX_EQUATIONS:
-            lines.append("#### Equation")
-            lines.append("")
-            lines.append(f"$$")
-            lines.append(LATEX_EQUATIONS[var_key])
-            lines.append(f"$$")
-            lines.append("")
-
-        # Where section (variable definitions)
-        if var_key in VARIABLE_DEFINITIONS:
-            lines.append("**Where:**")
-            lines.append("")
-            TEXT_DEFINITIONS = {
-                "velocity_magnitude": "$U_{i,t} = \\sqrt{u^2 + v^2}$ — velocity magnitude at sigma layer $i$ at time $t$ (m/s)",
-                "u_component": "$u$ = eastward velocity component (m/s), positive toward true east",
-                "v_component": "$v$ = northward velocity component (m/s), positive toward true north",
-                "power_density": "$P_{i,t} = \\frac{1}{2}\\rho U_{i,t}^3$ — power density at sigma layer $i$ at time $t$ (W/m²)",
-                "n_sigma": f"$N_\\sigma$ sigma layers ({SIGMA_LAYER_COUNT_PHRASE}; terrain-following vertical layers)",
-                "rho": "$\\rho = 1025$ kg/m³ (nominal seawater density)",
-                "T": "$T$ = 1 year of hindcast data",
-                "h": "$h$ = bathymetry depth below NAVD88 (m)",
-                "zeta": "$\\zeta_t$ = sea surface elevation above NAVD88 at time $t$ (m)",
-                "d_edges": "$d_1, d_2, d_3$ = geodesic distances between triangle vertices (m)",
-                "max_sigma": "$\\max_\\sigma$ = maximum value across all sigma layers at each timestep",
-                "p95": "$P_{95}$ = 95th percentile operator over the time series",
-            }
-            for def_key, _ in VARIABLE_DEFINITIONS[var_key]:
-                if def_key in TEXT_DEFINITIONS:
-                    lines.append(f"- {TEXT_DEFINITIONS[def_key]}")
-            lines.append("")
-
-        # References
-        if "references" in var_data and var_data["references"]:
-            lines.append("#### References")
-            lines.append("")
-            for ref_key in var_data["references"]:
-                try:
-                    full_cite = format_reference(ref_key)
-                    short_cite = format_citation(ref_key)
-                    lines.append(f"- **{short_cite}** {full_cite}")
-                except (ValueError, RuntimeError):
-                    lines.append(f"- {ref_key}")
-            lines.append("")
-
-        lines.append("---")
-        lines.append("")
-
-    # Full References section
-    lines.append("## References")
-    lines.append("")
-    for ref_key in BIBTEX_KEYS:
-        try:
-            short_cite = format_citation(ref_key)
-            full_cite = format_reference(ref_key)
-            lines.append(f"**{short_cite}** {full_cite}")
-            lines.append("")
-        except (ValueError, RuntimeError):
-            pass
-
-    # Location-specific references
-    lines.append("### Location-Specific Validation Studies")
-    lines.append("")
-    for location, refs in LOCATION_REFERENCES.items():
-        lines.append(f"**{location}**")
-        lines.append("")
-        for ref_key in refs:
-            try:
-                full_cite = format_reference(ref_key)
-                lines.append(f"- {full_cite}")
-            except (ValueError, RuntimeError):
-                lines.append(f"- {ref_key}")
-        lines.append("")
-
-    return "\n".join(lines)
-
-
 def main():
-    """Generate documentation in Word or Markdown format."""
+    """Generate Marine Energy Atlas variable documentation in Word format."""
     parser = argparse.ArgumentParser(
         description="Generate Marine Energy Atlas variable documentation"
-    )
-    parser.add_argument(
-        "--format",
-        choices=["docx", "markdown"],
-        default="docx",
-        help="Output format: 'docx' for Word document (default), 'markdown' for MkDocs"
     )
     parser.add_argument(
         "--output",
         type=str,
         default=None,
-        help="Output file path (optional, defaults to output/ directory)"
+        help="Output file path (optional, defaults to output/ directory)",
     )
     args = parser.parse_args()
 
     output_dir = Path(__file__).resolve().parents[1] / "output"
     output_dir.mkdir(exist_ok=True)
 
-    if args.format == "markdown":
-        # Generate markdown
-        if args.output:
-            output_path = Path(args.output)
-        else:
-            output_path = output_dir / "tidal_hindcast_variables.md"
-
-        print("Generating Marine Energy Atlas Variable Documentation (Markdown)...")
-        print(f"Output: {output_path}")
-
-        markdown_content = generate_markdown()
-        output_path.write_text(markdown_content, encoding="utf-8")
-
-        print(f"\nMarkdown saved to: {output_path}")
+    if args.output:
+        output_path = Path(args.output)
     else:
-        # Generate Word document (original behavior)
-        if args.output:
-            output_path = Path(args.output)
-        else:
-            output_path = output_dir / "marine_energy_atlas_variable_documentation.docx"
+        output_path = output_dir / "marine_energy_atlas_variable_documentation.docx"
 
-        print("Generating Marine Energy Atlas Variable Documentation (Word)...")
-        print(f"Output: {output_path}")
+    print("Generating Marine Energy Atlas Variable Documentation (Word)...")
+    print(f"Output: {output_path}")
 
-        doc = create_document()
-        doc.save(output_path)
+    doc = create_document()
+    doc.save(output_path)
 
-        print(f"\nDocument saved to: {output_path}")
+    print(f"\nDocument saved to: {output_path}")
 
     print("\nVariables documented:")
     for var_key, var_data in ATLAS_VARIABLES.items():
