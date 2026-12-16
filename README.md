@@ -1102,7 +1102,6 @@ uv run scripts/maintenance/check_metadata_compliance.py <path-to-nc-or-zarr>
 | Contributor Role | contributor_role | author, author, author, author, author, author, author, processor, processor, principalInvestigator, contributor |
 | Contributor Role Vocabulary | contributor_role_vocabulary | https://vocab.nerc.ac.uk/collection/G04/current/ |
 | Contributor Url | contributor_url | https://www.pnnl.gov, https://www.nlr.gov |
-| Featuretype | featureType | timeSeriesProfile |
 | Infourl | infoURL | https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/ |
 | Institution | institution | Pacific Northwest National Laboratory (PNNL) |
 | Keywords | keywords | OCEAN TIDES, TIDAL ENERGY, VELOCITY, SPEED, DIRECTION, POWER DENSITY |
