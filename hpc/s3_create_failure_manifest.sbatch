@@ -6,8 +6,8 @@
 #SBATCH --job-name=s3_failure_manifest
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --partition=short
-## SBATCH --mem=8GB
+#SBATCH --partition=shared
+#SBATCH --mem=8GB
 #SBATCH --time=10
 
 # Create failure manifest after all upload jobs complete
