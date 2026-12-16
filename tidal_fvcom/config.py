@@ -484,7 +484,7 @@ config = {
                 "positive": "up",
                 "grid": "Bathymetry_Mesh",
                 "type": "data",
-                "location": "face",
+                "location": "node",
                 "coverage_content_type": "modelResult",
             },
         },
