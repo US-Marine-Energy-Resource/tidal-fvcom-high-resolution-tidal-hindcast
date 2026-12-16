@@ -4,7 +4,7 @@
 # Jobs must be submitted from the repository root (run.py does this), so
 # SLURM_SUBMIT_DIR is the repo root and `python -m tidal_fvcom...` resolves.
 #
-# Kestrel RHEL notes:
+# Kestrel RHEL9 notes:
 #   - source conda.sh so conda activate works in a batch shell
 #   - deactivate twice, the module can auto-activate base
 #   - activate by full path, not by name
