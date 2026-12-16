@@ -606,8 +606,8 @@ class FVCOMStandardizer:
                 "mesh": "mesh",
                 "location": "face_node",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-90",
-                "valid_max": "90",
+                "valid_min": -90.0,
+                "valid_max": 90.0,
             },
         )
 
@@ -622,8 +622,8 @@ class FVCOMStandardizer:
                 "mesh": "mesh",
                 "location": "face_node",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-180",
-                "valid_max": "180",
+                "valid_min": -180.0,
+                "valid_max": 180.0,
             },
         )
 
