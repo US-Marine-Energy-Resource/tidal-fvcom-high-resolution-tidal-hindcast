@@ -1328,8 +1328,9 @@ def calculate_zeta_center(ds):
         "long_name": "Sea Surface Height at Cell Centers from NAVD88",
         "standard_name": "sea_surface_elevation_above_geoid",
         "coordinates": "time face",
+        "location": "face",
         "mesh": "cell_centered",
-        "units": "m from NAVD88",
+        "units": "m",
         "interpolation": (
             "Computed by averaging the surface elevation values from the three "
             "nodes that define each triangular cell using the node-to-cell "
