@@ -1038,7 +1038,7 @@ Elhwa2 ;
         # Source: Global, ACDD, IOOS
         # CF attribute for identifying the featureType.
         # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.12/cf-conventions.html#table-feature-types
-        "featureType": "timeSeries",
+        "featureType": "timeSeriesProfile",
         # Source: IOOS
         # URL for background information about this dataset.
         "infoURL": "https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/",
