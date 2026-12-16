@@ -55,7 +55,14 @@ config = {
         "version": "2.0.0",
         # Locations released at this dataset version. Only these go in the manifest.
         # Older locations stay in the older manifest versions.
-        "locations": ["southeast_alaska"],
+        "locations": [
+            "aleutian_islands",
+            "cook_inlet",
+            "piscataqua_river",
+            "puget_sound",
+            "southeast_alaska",
+            "western_passage",
+        ],
     },
     "storage": {
         # S3 storage configuration for public data access
