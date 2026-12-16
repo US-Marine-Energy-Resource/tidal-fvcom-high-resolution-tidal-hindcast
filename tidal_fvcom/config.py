@@ -1042,6 +1042,9 @@ Elhwa2 ;
         # Source: IOOS
         # URL for background information about this dataset.
         "infoURL": "https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/",
+        # Source: CF, ACDD
+        # Institution where the original data was produced.
+        "institution": "Pacific Northwest National Laboratory (PNNL)",
         # Source: ACDD
         # Name of the contributing instrument(s) or sensor(s) used to create this
         # data set or product.
