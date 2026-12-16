@@ -7,7 +7,7 @@ config = {
         "version": "1.1.0",
         "gis_output_version": "1.1.0",
         "development_version": "1.1.0",
-        "issue_date": "2025-11-12",
+        "issue_date": "2026-12-16",
         "encoding": {
             "var": {
                 "time": {
