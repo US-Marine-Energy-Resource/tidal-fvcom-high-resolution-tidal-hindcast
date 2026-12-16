@@ -4,24 +4,29 @@
 # Jobs must be submitted from the repository root (run.py does this), so
 # SLURM_SUBMIT_DIR is the repo root and `python -m tidal_fvcom...` resolves.
 #
-# Kestrel RHEL9 notes:
-#   - source conda.sh so conda activate works in a batch shell
-#   - deactivate twice, the module can auto-activate base
-#   - activate by full path, not by name
-#   - do not use set -e, deactivate from a clean state returns non-zero
+# Kestrel pixi notes:
+#   - Run `pixi install --locked` once on a login node before submitting jobs so
+#     parallel SLURM array tasks do not concurrently modify .pixi/.
+#   - --locked --no-install activates the pre-installed environment read-only.
 
-TIDAL_FVCOM_CONDA_ENV="${TIDAL_FVCOM_CONDA_ENV:-/home/asimms/.conda-envs/tidal_fvcom}"
+TIDAL_FVCOM_PIXI_ENV="${TIDAL_FVCOM_PIXI_ENV:-default}"
+TIDAL_FVCOM_PIXI_BIN="${TIDAL_FVCOM_PIXI_BIN:-${HOME}/.pixi/bin}"
 
 echo "Initializing tidal hindcast sbatch environment on $(hostname)..."
 
-module load anaconda3
-source "$(conda info --base)/etc/profile.d/conda.sh"
-conda deactivate || true
-conda deactivate || true
-conda activate "${TIDAL_FVCOM_CONDA_ENV}"
-
 # Run from the repository root
 cd "${SLURM_SUBMIT_DIR}"
+
+if [ -d "${TIDAL_FVCOM_PIXI_BIN}" ]; then
+    export PATH="${TIDAL_FVCOM_PIXI_BIN}:${PATH}"
+fi
+
+if ! command -v pixi >/dev/null 2>&1; then
+    echo "ERROR: pixi not found on PATH (checked ${TIDAL_FVCOM_PIXI_BIN})." >&2
+    exit 1
+fi
+
+eval "$(pixi shell-hook -s bash -m "${SLURM_SUBMIT_DIR}/pyproject.toml" -e "${TIDAL_FVCOM_PIXI_ENV}" --locked --no-install)"
 
 # Make the tidal_fvcom package importable from scripts outside it (e.g. atlas/)
 export PYTHONPATH="${SLURM_SUBMIT_DIR}${PYTHONPATH:+:${PYTHONPATH}}"
