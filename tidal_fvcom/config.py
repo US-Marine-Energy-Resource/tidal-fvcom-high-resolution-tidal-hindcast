@@ -422,6 +422,20 @@ config = {
             "dimensions": ["node"],
             "attributes": {},
         },
+        "mesh": {
+            "dtype": "int32",
+            "coordinates": [],
+            "dimensions": [],
+            "attributes": {
+                "cf_role": "mesh_topology",
+                "long_name": "Topology data of 2D unstructured mesh",
+                "topology_dimension": 2,
+                "node_coordinates": "lon_node lat_node",
+                "face_coordinates": "lon_center lat_center",
+                "face_node_connectivity": "nv",
+                "face_dimension": "face",
+            },
+        },
         "nv": {
             "dtype": "int32",
             "coordinates": ["lat_center", "lon_center"],

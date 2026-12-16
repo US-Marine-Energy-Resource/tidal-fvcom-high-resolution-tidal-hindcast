@@ -165,16 +165,14 @@ class FVCOMStandardizer:
 
     def _add_mesh_topology_attrs(self, ds):
         """
-        Add mesh topology attributes following UGRID conventions for a 3D layered mesh.
+        Add UGRID 1.0 mesh topology variable for the 2D unstructured triangular mesh.
 
-        For 3D layered meshes, UGRID treats horizontal and vertical dimensions separately:
-        - The horizontal plane uses a 2D unstructured mesh topology (triangular faces)
-        - The vertical dimension is handled via CF-compliant sigma coordinates
-
-        This approach ensures compatibility with ParaView's UGRID reader.
-        Uses standardized dimension and coordinate names.
+        Declares face_dimension="face" because nv has transposed shape
+        (face_node_index, face) = (3, n_face). Vertical structure is represented
+        separately via CF ocean sigma coordinates.
         """
         ds["mesh"] = xr.DataArray(
+            np.int32(0),
             attrs={
                 "cf_role": "mesh_topology",
                 "long_name": "Topology data of 2D unstructured mesh",
@@ -182,7 +180,8 @@ class FVCOMStandardizer:
                 "node_coordinates": "lon_node lat_node",  # Corrected: actual variable names
                 "face_coordinates": "lon_center lat_center",  # Corrected: actual variable names
                 "face_node_connectivity": "nv",
-            }
+                "face_dimension": "face",
+            },
         )
         return ds
 
@@ -625,15 +624,6 @@ class FVCOMStandardizer:
                 "valid_min": -180.0,
                 "valid_max": 180.0,
             },
-        )
-
-        # Add mesh topology attributes to make the relationship clear
-        ds["mesh"].attrs.update(
-            {
-                "face_node_connectivity": "face_node_index",
-                "face_coordinates": "lon_center lat_center",
-                "face_node_coordinates": "lon_face_node lat_face_node",
-            }
         )
 
         return ds
