@@ -10,6 +10,7 @@ import xarray as xr
 
 from shapely.geometry import Point, Polygon, MultiPolygon
 
+from .atlas_element_filter import apply_me_atlas_element_filter
 from . import file_manager, file_name_convention_manager, gis_colors_manager, s3_uri_manager
 from .variable_registry import ATLAS_COLUMNS, POLYGON_COLUMNS
 
@@ -19,6 +20,13 @@ from .variable_registry import ATLAS_COLUMNS, POLYGON_COLUMNS
 DATELINE_GAP_DEGREES = 0.0010  # 65 meters?
 
 REVERSE_ATLAS_COLUMN_ORDER = True
+
+GIS_EXPORT_FORMATS = ["geojson", "gpkg", "parquet"]
+
+# TEMPORARY: The colored GeoJSON write crashes with SIGBUS (exit 135) on Kestrel.
+# Only the geo parquet gets fill_color columns and the embedded style until that
+# is fixed. Restore with: {"geojson", "gpkg", "parquet"}
+COLORED_GIS_FORMATS = {"parquet"}
 
 
 def get_atlas_columns(reverse=REVERSE_ATLAS_COLUMN_ORDER):
@@ -471,8 +479,7 @@ def save_geo_dataframe(
     gdf,
     output_path,
     filename_base,
-    # formats=["geojson", "gpkg", "parquet"],
-    formats=["geojson", "gpkg", "parquet"],
+    formats=GIS_EXPORT_FORMATS,
     # formats=["parquet"],
     enable_gis_colors=True,
 ):
@@ -526,14 +533,15 @@ def save_geo_dataframe(
 
         elif fmt == "geojson":
             filepath = this_output_path / f"{filename_base}.geojson"
-            gdf_colored.to_file(filepath, driver="GeoJSON")
+            geojson_gdf = gdf_colored if "geojson" in COLORED_GIS_FORMATS else gdf
+            geojson_gdf.to_file(filepath, driver="GeoJSON")
             saved_files.append(filepath)
             print("✓")
 
         elif fmt == "gpkg":
             filepath = this_output_path / f"{filename_base}.gpkg"
             gdf.to_file(filepath, driver="GPKG")
-            if enable_gis_colors:
+            if enable_gis_colors and "gpkg" in COLORED_GIS_FORMATS:
                 gis_colors_manager.embed_gpkg_styles(filepath)
             saved_files.append(filepath)
             print("✓")
@@ -746,7 +754,10 @@ def convert_nc_summary_to_parquet(
         for col in output_df.columns:
             print(f"{col}: {output_df[col].dtype}")
 
-        atlas_df = output_df[get_atlas_columns()].copy()
+        # Only the b5 atlas data is filtered. b4 and combined outputs keep all faces.
+        atlas_df = apply_me_atlas_element_filter(output_df, location)[
+            get_atlas_columns()
+        ].copy()
 
         atlas_output_path = file_manager.get_vap_atlas_summary_parquet_dir(
             config, location
