@@ -1,8 +1,11 @@
 """Behavioral and regression tests for metadata standardization and citations."""
 
 import numpy as np
+import pytest
 import xarray as xr
 
+from tidal_fvcom.attrs_manager import extract_git_repo_versioning
+from tidal_fvcom.citation_manager import format_standard_citation
 from tidal_fvcom.config import config
 from tidal_fvcom.standardize import FVCOMStandardizer
 
@@ -44,3 +47,23 @@ def test_ugrid_mesh_topology_preserved_by_standardizer():
     assert ds["mesh"].attrs["cf_role"] == "mesh_topology"
     assert ds["mesh"].attrs["face_node_connectivity"] == "nv"
     assert ds["mesh"].attrs["face_dimension"] == "face"
+
+
+def test_extract_git_repo_versioning_uses_configured_url():
+    repo_url = config["code"]["repository_url"]
+    meta = extract_git_repo_versioning(repository_url=repo_url)
+    assert meta["code_url"] == f"{repo_url}/tree/{meta['code_version']}"
+
+
+def test_location_citations_have_no_doubled_doi_prefix():
+    for loc_key, loc in config["location_specification"].items():
+        assert "https://doi.org/https://doi.org/" not in loc["citation"], (
+            f"Doubled DOI prefix in {loc_key} citation"
+        )
+
+
+def test_format_standard_citation():
+    assert format_standard_citation("iec_62600_201") == "IEC/TS 62600-201 Ed. 1.0 (2015)"
+
+    with pytest.raises(ValueError):
+        format_standard_citation("mhkdr_submission")
