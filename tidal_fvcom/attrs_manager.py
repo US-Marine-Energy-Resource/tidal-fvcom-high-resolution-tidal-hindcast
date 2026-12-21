@@ -123,7 +123,7 @@ def get_history_string():
     """Generate a detailed history string with all system information."""
     try:
         username = getpass.getuser()
-        timestamp = datetime.now().isoformat()
+        timestamp = datetime.now(timezone.utc).isoformat()
         sys_info = get_system_info()
 
         if sys_info:
