@@ -27,6 +27,7 @@ the HSDS convert/stitch sbatch pair, and the summarize array sub-chain.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Optional
 
 import pandas as pd
@@ -72,6 +73,7 @@ STEP_ORDER = [
     "standardize",
     "partition",
     "vap",
+    "zarr",
     "vap_data_products",
     "summary",
     "upload",
@@ -82,6 +84,7 @@ STEP_DEPENDS_ON = {
     "standardize": ["verify"],
     "partition": ["standardize"],
     "vap": ["partition"],
+    "zarr": ["vap"],
     "vap_data_products": ["vap"],
     "summary": ["vap"],
     "upload": ["vap_data_products", "summary"],
@@ -99,6 +102,7 @@ STEP_LEVELS = {
     "standardize": "a1_std",
     "partition": "a2_std_partition",
     "vap": "b1_vap",
+    "zarr": "b1_vap Zarr store",
     "vap_data_products": "b1_vap-derived products",
     "summary": "b2 / b3 / b4 / b5",
     "upload": "s3 (deployment)",
@@ -114,13 +118,20 @@ SUBPRODUCT_LEVELS = {
     "atlas": "b5 atlas geoparquet",
 }
 
-# Per single-node step SLURM resources (time, partition) for run_step.sbatch.
+# Per single-node step SLURM resources for run_step.sbatch. Steps that only set
+# time and partition get a whole standard node. Add cpus and mem to use a shared node.
 SINGLE_NODE_RESOURCES = {
-    "verify": ("12:00:00", "standard"),
-    "standardize": ("12:00:00", "standard"),
-    "partition": ("12:00:00", "standard"),
-    "vap": ("24:00:00", "standard"),
-    "summary": ("4:00:00", "standard"),  # run_summary.py (b4/b5) is light
+    "verify": {"time": "12:00:00", "partition": "standard"},
+    "standardize": {"time": "12:00:00", "partition": "standard"},
+    "partition": {"time": "12:00:00", "partition": "standard"},
+    "vap": {"time": "24:00:00", "partition": "standard"},
+    # run_summary.py (b4/b5) is light on cpu but holds the full face table in memory
+    "summary": {
+        "time": "4:00:00",
+        "partition": "shared",
+        "cpus-per-task": "4",
+        "mem": "64G",
+    },
 }
 
 
@@ -156,7 +167,7 @@ class ProductStatus:
 
 def _submit_run_step(ctx, dep_ids, step, *, product=None, label=None):
     """Submit a single-node in-process step via run_step.sbatch."""
-    time_limit, partition = SINGLE_NODE_RESOURCES[step]
+    res = SINGLE_NODE_RESOURCES[step]
     export = f"LOCATION={ctx.location},STEP={step}"
     if product:
         export += f",PRODUCT={product}"
@@ -169,10 +180,14 @@ def _submit_run_step(ctx, dep_ids, step, *, product=None, label=None):
         f"--export={export}",
         f"--job-name={ctx.location}_{step}",
         f"--output={ctx.location}_{step}_%j.out",
-        f"--time={time_limit}",
-        f"--partition={partition}",
-        "hpc/run_step.sbatch",
+        f"--time={res['time']}",
+        f"--partition={res['partition']}",
     ]
+    if "cpus-per-task" in res:
+        args.append(f"--cpus-per-task={res['cpus-per-task']}")
+    if "mem" in res:
+        args.append(f"--mem={res['mem']}")
+    args.append("hpc/run_step.sbatch")
     return ctx.submitter.submit(args, label=label or step)
 
 
@@ -318,6 +333,51 @@ def _submit_hsds(ctx, dep_ids):
         "hpc/stitch_prepared_b1_files_into_singular_hsds_h5_file.sbatch",
     ]
     return ctx.submitter.submit(stitch_args, label="vap_data_products.hsds:stitch")
+
+
+def _submit_zarr(ctx, dep_ids, subs):
+    """Zarr build: init -> write array (one task per face block) -> finalize."""
+    from tidal_fvcom import zarr_manager
+
+    slurm = ctx.config["zarr"]["slurm"]
+    n_tasks = zarr_manager.task_count(ctx.location_cfg, ctx.config)
+    log_dir = "logs"
+    if not ctx.submitter.dry_run:
+        Path(log_dir).mkdir(exist_ok=True)
+
+    def phase_args(phase, dep):
+        res = slurm[phase]
+        args = []
+        if dep:
+            args.append(dep)
+        args += [
+            f"--export=LOCATION={ctx.location},PHASE={phase}",
+            f"--partition={slurm['partition']}",
+            f"--cpus-per-task={res['cpus-per-task']}",
+            f"--mem={res['mem']}",
+            f"--time={res['time']}",
+            f"--job-name={ctx.location}_zarr_{phase}",
+        ]
+        return args
+
+    init_args = phase_args("init", dependency_arg(dep_ids)) + [
+        f"--output={log_dir}/{ctx.location}_zarr_init_%j.out",
+        "hpc/zarr_store.sbatch",
+    ]
+    init_id = ctx.submitter.submit(init_args, label="zarr:init")
+
+    write_args = phase_args("write", dependency_arg([init_id])) + [
+        f"--array=0-{n_tasks - 1}",
+        f"--output={log_dir}/{ctx.location}_zarr_write_%A_%a.out",
+        "hpc/zarr_store.sbatch",
+    ]
+    write_id = ctx.submitter.submit(write_args, label="zarr:write")
+
+    final_args = phase_args("finalize", dependency_arg([write_id])) + [
+        f"--output={log_dir}/{ctx.location}_zarr_finalize_%j.out",
+        "hpc/zarr_store.sbatch",
+    ]
+    return [ctx.submitter.submit(final_args, label="zarr:finalize")]
 
 
 def _submit_vap_data_products(ctx, dep_ids, subs):
@@ -510,6 +570,16 @@ def _verify_vap(ctx):
     return [_status("vap", "b1_vap (*.nc)", _count_glob(vap_dir, "*.nc"), expected)]
 
 
+def _verify_zarr(ctx):
+    from tidal_fvcom import zarr_manager
+
+    build_dir = file_manager.get_zarr_build_dir(
+        ctx.config, ctx.location_cfg, create=False
+    )
+    done = (build_dir / zarr_manager.COMPLETE_MARKER).exists()
+    return [_status("zarr", "b1_vap Zarr store (complete marker)", int(done), 1)]
+
+
 def _verify_vap_data_products(ctx):
     config, location_cfg = ctx.config, ctx.location_cfg
     statuses = []
@@ -621,6 +691,7 @@ STEPS = {
         "partition", ["standardize"], [], _submit_partition, _verify_partition
     ),
     "vap": Step("vap", ["partition"], [], _submit_vap, _verify_vap),
+    "zarr": Step("zarr", ["vap"], [], _submit_zarr, _verify_zarr),
     "vap_data_products": Step(
         "vap_data_products",
         ["vap"],

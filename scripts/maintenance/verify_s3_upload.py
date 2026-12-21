@@ -183,11 +183,11 @@ def main():
         epilog="""
 Examples:
   # Check if file exists in S3
-  python verify_s3_upload.py --bucket nrel-pds-wtpo --key us-tidal/WA_puget_sound/v1.0.0/hsds/WA_puget_sound.doe_h2o_high_res_tidal.hsds.v1.0.0.h5
+  python verify_s3_upload.py --bucket marine-energy-data --key us-tidal/WA_puget_sound/v2.0.0/b1_vap_zarr/WA_puget_sound.doe_h2o_high_res_tidal.b1_vap.v2.0.0.zarr/zarr.json
 
   # Verify with local file comparison
-  python verify_s3_upload.py --bucket nrel-pds-wtpo --key us-tidal/WA_puget_sound/v1.0.0/hsds/WA_puget_sound.doe_h2o_high_res_tidal.hsds.v1.0.0.h5 \\
-      --local-path /kfs2/projects/hindcastra/Tidal/datasets/high_resolution_tidal_hindcast/WA_puget_sound/v1.0.0/hsds/WA_puget_sound.doe_h2o_high_res_tidal.hsds.v1.0.0.h5
+  python verify_s3_upload.py --bucket marine-energy-data --key us-tidal/WA_puget_sound/v2.0.0/b1_vap_zarr/WA_puget_sound.doe_h2o_high_res_tidal.b1_vap.v2.0.0.zarr/zarr.json \\
+      --local-path /kfs2/projects/hindcastra/Tidal/datasets/high_resolution_tidal_hindcast/WA_puget_sound/v2.0.0/b1_vap_zarr/WA_puget_sound.doe_h2o_high_res_tidal.b1_vap.v2.0.0.zarr/zarr.json
         """,
     )
 

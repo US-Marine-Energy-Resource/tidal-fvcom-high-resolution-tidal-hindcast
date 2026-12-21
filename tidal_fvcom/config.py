@@ -4,10 +4,10 @@ config = {
     "dataset": {
         "label": "High Resolution Tidal Hindcast",
         "name": "doe_h2o_high_res_tidal",
-        "version": "1.1.0",
-        "gis_output_version": "1.1.0",
-        "development_version": "1.1.0",
-        "issue_date": "2025-11-12",
+        "version": "2.0.0",
+        "gis_output_version": "2.0.0",
+        "development_version": "2.0.0",
+        "issue_date": "2026-12-16",
         "encoding": {
             "var": {
                 "time": {
@@ -37,8 +37,8 @@ config = {
         "xarray_netcdf4_engine": "h5netcdf",
     },
     "code": {
-        "version": "1.1.0",
-        "development_version": "1.1.0",
+        "version": "2.0.0",
+        "development_version": "2.0.0",
     },
     "partition": {
         # Configuration for spatial partitioning of parquet files
@@ -51,8 +51,18 @@ config = {
     "manifest": {
         # Manifest specification version (format of the manifest structure)
         "spec_version": "2.0.0",
-        # Manifest version (auto-increments patch on regeneration)
-        "version": "1.1.0",
+        # Manifest version, used as is for the output dir and file name
+        "version": "2.0.0",
+        # Locations released at this dataset version. Only these go in the manifest.
+        # Older locations stay in the older manifest versions.
+        "locations": [
+            "aleutian_islands",
+            "cook_inlet",
+            "piscataqua_river",
+            "puget_sound",
+            "southeast_alaska",
+            "western_passage",
+        ],
     },
     "storage": {
         # S3 storage configuration for public data access
@@ -103,6 +113,15 @@ config = {
         "read_cache_bytes": None,
         "stitch_write_cache_bytes": None,
     },
+    "zarr": {
+        # Per phase sbatch resources used by run.py (hpc/zarr_store.sbatch)
+        "slurm": {
+            "partition": "shared",
+            "init": {"cpus-per-task": "4", "mem": "32G", "time": "02:00:00"},
+            "write": {"cpus-per-task": "8", "mem": "64G", "time": "08:00:00"},
+            "finalize": {"cpus-per-task": "4", "mem": "32G", "time": "02:00:00"},
+        },
+    },
     "dir": {
         # Data Input and Output Directories
         "dependencies": "data/deps",
@@ -126,6 +145,8 @@ config = {
             "vap_summary_parquet": "<location>/<version>/b4_vap_summary_parquet",
             "vap_atlas_summary_parquet": "<location>/<version>/b5_vap_atlas_summary_parquet",
             "combined_vap_atlas": "all_locations_combined_gis/<version>",
+            "zarr": "<location>/<version>/b1_vap_zarr",
+            "zarr_build": "<location>/<version>/metadata/zarr_build",
             "hsds": "<location>/<version>/hsds",
             "hsds_temp": "<location>/<version>/hsds/individual_temp_files",
             "tracking": "<location>/<version>/metadata/shared",
@@ -817,6 +838,35 @@ Elhwa2 ;
             "b1_archive_vap_partition": "1D",  # 1 Day Chunks for archival compressed b1_vap
             "face_count": 1133134,
             "sigma_layers": 9,
+            # Island filter, only used for the b5 atlas data. Faces that match all
+            # enabled rules are removed. Same rule as the atlas web map island filters.
+            "me_atlas_element_filter": {
+                "mode": "remove_if_all",
+                "rules": [
+                    {
+                        "type": "bbox",
+                        "enabled": True,
+                        "west": -131.15,
+                        "south": 54.05,
+                        "east": -130.4,
+                        "north": 54.7,
+                    },
+                    {
+                        "type": "column",
+                        "enabled": True,
+                        "column": "h_center",
+                        "op": "<",
+                        "value": -10.0,
+                    },
+                    {
+                        "type": "column",
+                        "enabled": True,
+                        "column": "vap_water_column_mean_sea_water_speed",
+                        "op": "<=",
+                        "value": 0.0,
+                    },
+                ],
+            },
             "citation": format_references(
                 [
                     "ak_southeast_brand_2025_tidal",
