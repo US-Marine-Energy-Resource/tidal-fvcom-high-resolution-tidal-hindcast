@@ -39,6 +39,7 @@ config = {
     "code": {
         "version": "2.0.0",
         "development_version": "2.0.0",
+        "repository_url": "https://github.com/US-Marine-Energy-Resource/tidal-fvcom-high-resolution-tidal-hindcast",
     },
     "partition": {
         # Configuration for spatial partitioning of parquet files

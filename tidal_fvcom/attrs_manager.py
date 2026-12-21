@@ -159,32 +159,35 @@ def run_git_command(command):
         return None
 
 
-def extract_git_repo_versioning(remote_name="public"):
+def extract_git_repo_versioning(remote_name="public", repository_url=None):
     try:
         # Get the current commit SHA
         sha = run_git_command("git rev-parse HEAD")
         if not sha:
             raise ValueError("Could not get commit SHA")
 
-        # Get the remote URL
-        origin_url = run_git_command(f"git config --get remote.{remote_name}.url")
-        if not origin_url:
-            raise ValueError(f"Could not get remote {remote_name} URL")
+        if repository_url:
+            origin_url = repository_url.rstrip("/")
+        else:
+            # Get the remote URL
+            origin_url = run_git_command(f"git config --get remote.{remote_name}.url")
+            if not origin_url:
+                raise ValueError(f"Could not get remote {remote_name} URL")
 
-        # Handle different URL formats
-        if origin_url.startswith("git@"):
-            # Convert SSH format to HTTPS
-            # Handles both github.com and custom domains like github.nlr.gov
-            ssh_parts = origin_url.split("@")[1].split(":")
-            domain = ssh_parts[0]
-            path = ssh_parts[1]
-            if path.endswith(".git"):
-                path = path[:-4]
-            origin_url = f"https://{domain}/{path}"
-        elif origin_url.startswith("https://"):
-            # Already in HTTPS format, just remove .git if present
-            if origin_url.endswith(".git"):
-                origin_url = origin_url[:-4]
+            # Handle different URL formats
+            if origin_url.startswith("git@"):
+                # Convert SSH format to HTTPS
+                # Handles both github.com and custom domains like github.nlr.gov
+                ssh_parts = origin_url.split("@")[1].split(":")
+                domain = ssh_parts[0]
+                path = ssh_parts[1]
+                if path.endswith(".git"):
+                    path = path[:-4]
+                origin_url = f"https://{domain}/{path}"
+            elif origin_url.startswith("https://"):
+                # Already in HTTPS format, just remove .git if present
+                if origin_url.endswith(".git"):
+                    origin_url = origin_url[:-4]
 
         # Create the full URL with commit SHA
         code_url = f"{origin_url}/tree/{sha}"
@@ -651,7 +654,9 @@ def standardize_dataset_global_attrs(
     coordinate_reference_system_string=None,
 ):
     print("Getting repo info...")
-    code_metadata = extract_git_repo_versioning()
+    code_metadata = extract_git_repo_versioning(
+        repository_url=config.get("code", {}).get("repository_url")
+    )
 
     config_global_attrs = config["global_attributes"]
     version = f"v{config['dataset']['version']}"
