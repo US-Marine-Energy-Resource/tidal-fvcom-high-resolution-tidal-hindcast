@@ -857,8 +857,10 @@ software available at {code_metadata["code_url"]}. This dataset meets Stage 1 re
 for investigating the scale and attributes of the tidal energy resource to assess the feasibility of constructing tidal energy arrays,
 with spatial resolution predominantly under 500 meters in areas of significant tidal energy potential. *Stage 1 compliance applies where
 grid resolution is under 500 meters, predominantly in areas of significant tidal energy potential.
-""",
+""".strip(),
             width=WORD_WRAP_WIDTH,
+            break_long_words=False,
+            break_on_hyphens=False,
         ),
         # Source: Global
         # The DOI that has been registered for this dataset, if applicable.
@@ -1074,8 +1076,10 @@ elevation [m] from NAVD88, and derived quantities (speed, direction, power densi
 This dataset meets IEC TS 62600-201 Edition 1.0 (2015) Stage 1 requirements for regional-scale tidal resource
 characterization, evaluating the feasibility of developing tidal energy projects by quantifying the available undisturbed resource
 across the study area.
-""",
+""".strip(),
             width=WORD_WRAP_WIDTH,
+            break_long_words=False,
+            break_on_hyphens=False,
         ),
         # Source: IOOS
         # Country of the person or organization that distributes the data.
