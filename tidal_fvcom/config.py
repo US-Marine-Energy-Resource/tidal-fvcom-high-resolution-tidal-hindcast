@@ -1137,7 +1137,7 @@ Elhwa2 ;
         # Source: ACDD, IOOS
         # The email address of the person responsible for publishing the data file
         # or product to users.
-        "publisher_email": "gpimenta@nlr.gov",
+        "publisher_email": "Guilherme.PimentaCastelao@nlr.gov",
         # Source: ACDD, IOOS
         # The institution of the publisher.
         "publisher_institution": "National Laboratory of the Rockies (NLR)",

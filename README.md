@@ -1111,7 +1111,7 @@ uv run scripts/maintenance/check_metadata_compliance.py <path-to-nc-or-zarr>
 | Program | program | U.S. Department of Energy (DOE) Hydropower and Hydrokinetic Office (H2O) Marine Energy Resource Assessment and Characterization |
 | Project | project | High Resolution Tidal Hindcast |
 | Publisher Country | publisher_country | USA |
-| Publisher Email | publisher_email | gpimenta@nlr.gov |
+| Publisher Email | publisher_email | Guilherme.PimentaCastelao@nlr.gov |
 | Publisher Institution | publisher_institution | National Laboratory of the Rockies (NLR) |
 | Publisher Name | publisher_name | Guilherme Castelao |
 | Publisher State | publisher_state | Colorado |
