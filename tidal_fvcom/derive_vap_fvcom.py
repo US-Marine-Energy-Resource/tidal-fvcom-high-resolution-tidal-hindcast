@@ -1328,8 +1328,9 @@ def calculate_zeta_center(ds):
         "long_name": "Sea Surface Height at Cell Centers from NAVD88",
         "standard_name": "sea_surface_elevation_above_geoid",
         "coordinates": "time face",
+        "location": "face",
         "mesh": "cell_centered",
-        "units": "m from NAVD88",
+        "units": "m",
         "interpolation": (
             "Computed by averaging the surface elevation values from the three "
             "nodes that define each triangular cell using the node-to-cell "
@@ -1408,7 +1409,7 @@ def calculate_surface_elevation_and_depths(ds, config, face_df):
 
     surface_elevation.attrs = {
         "long_name": "Sea Surface Elevation Relative to Mean Sea Level",
-        "name": "sea_surface_height_above_mean_sea_level",
+        "standard_name": "sea_surface_height_above_mean_sea_level",
         "units": "m",
         "coordinates": "time face lon_center lat_center",
         "mesh": "cell_centered",

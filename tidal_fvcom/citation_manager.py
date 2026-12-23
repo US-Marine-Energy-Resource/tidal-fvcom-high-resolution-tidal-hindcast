@@ -180,6 +180,41 @@ def format_citation(reference_id, show_warnings=False):
             warnings.resetwarnings()
 
 
+def format_standard_citation(reference_id, show_warnings=False):
+    """
+    Format a technical standard identifier from its BibTeX number and year
+    (e.g., 'IEC/TS 62600-201 Ed. 1.0 (2015)').
+    """
+    if not show_warnings:
+        warnings.filterwarnings("ignore", category=UserWarning, module="citeproc")
+
+    try:
+        bib_source = BibTeX(REFERENCES_FILE, encoding="utf-8")
+
+        if reference_id not in bib_source:
+            raise ValueError(
+                f"Reference '{reference_id}' not found in {REFERENCES_FILE}. "
+                f"Available references: {', '.join(bib_source.keys())}"
+            )
+
+        entry = bib_source[reference_id]
+        # citeproc-py maps BibTeX 'number' to CSL 'issue'
+        number = entry.get("number") or entry.get("issue")
+        issued = entry.get("issued")
+        year = issued.get("year") if isinstance(issued, dict) else None
+
+        if not number or not year:
+            raise ValueError(
+                f"Reference '{reference_id}' in {REFERENCES_FILE} must define "
+                "both 'number' and 'year' fields for standard citation formatting."
+            )
+
+        return clean_html_formatting(f"{number} ({year})")
+    finally:
+        if not show_warnings:
+            warnings.resetwarnings()
+
+
 def format_references(references, show_warnings=False):
     """
     Format multiple references using modern bibtexparser and CSL

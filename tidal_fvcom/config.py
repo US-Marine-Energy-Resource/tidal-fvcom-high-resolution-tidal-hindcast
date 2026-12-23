@@ -39,6 +39,7 @@ config = {
     "code": {
         "version": "2.0.0",
         "development_version": "2.0.0",
+        "repository_url": "https://github.com/US-Marine-Energy-Resource/tidal-fvcom-high-resolution-tidal-hindcast",
     },
     "partition": {
         # Configuration for spatial partitioning of parquet files
@@ -365,8 +366,8 @@ config = {
                 "standard_name": "latitude",
                 "units": "degrees_north",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-90",
-                "valid_max": "90",
+                "valid_min": -90.0,
+                "valid_max": 90.0,
             },
         },
         "lon_node": {
@@ -378,8 +379,8 @@ config = {
                 "standard_name": "longitude",
                 "units": "degrees_east",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-180",
-                "valid_max": "180",
+                "valid_min": -180.0,
+                "valid_max": 180.0,
             },
         },
         # Face Center
@@ -392,8 +393,8 @@ config = {
                 "standard_name": "latitude",
                 "units": "degrees_north",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-90",
-                "valid_max": "90",
+                "valid_min": -90.0,
+                "valid_max": 90.0,
             },
         },
         "lon_center": {
@@ -405,8 +406,8 @@ config = {
                 "standard_name": "longitude",
                 "units": "degrees_east",
                 "coverage_content_type": "coordinate",
-                "valid_min": "-180",
-                "valid_max": "180",
+                "valid_min": -180.0,
+                "valid_max": 180.0,
             },
         },
         "face": {
@@ -421,6 +422,20 @@ config = {
             "coordinates": ["lat_node", "lon_node"],
             "dimensions": ["node"],
             "attributes": {},
+        },
+        "mesh": {
+            "dtype": "int32",
+            "coordinates": [],
+            "dimensions": [],
+            "attributes": {
+                "cf_role": "mesh_topology",
+                "long_name": "Topology data of 2D unstructured mesh",
+                "topology_dimension": 2,
+                "node_coordinates": "lon_node lat_node",
+                "face_coordinates": "lon_center lat_center",
+                "face_node_connectivity": "nv",
+                "face_dimension": "face",
+            },
         },
         "nv": {
             "dtype": "int32",
@@ -484,7 +499,7 @@ config = {
                 "positive": "up",
                 "grid": "Bathymetry_Mesh",
                 "type": "data",
-                "location": "face",
+                "location": "node",
                 "coverage_content_type": "modelResult",
             },
         },
@@ -494,7 +509,7 @@ config = {
             "dimensions": ["face"],
             "attributes": {
                 "long_name": "Bathymetry",
-                "standard_name": "sea_surface_depth_below_geoid",
+                "standard_name": "sea_floor_depth_below_geoid",
                 "units": "m",
                 "positive": "down",
                 "grid": "grid1 grid3",
@@ -535,8 +550,8 @@ config = {
                     "velocity vector is pointing (the destination of flow). The direction is a bearing in the usual "
                     "geographical sense, measured positive clockwise from true north."
                 ),
-                "valid_min": "0.0",
-                "valid_max": "360.0",
+                "valid_min": 0.0,
+                "valid_max": 360.0,
                 "grid": "fvcom_grid",
                 "type": "data",
                 "mesh": "fvcom_mesh",
@@ -558,8 +573,8 @@ config = {
                     "velocity vector is coming (the source of flow). The direction is a bearing in the usual "
                     "geographical sense, measured positive clockwise from true north."
                 ),
-                "valid_min": "0.0",
-                "valid_max": "360.0",
+                "valid_min": 0.0,
+                "valid_max": 360.0,
                 "grid": "fvcom_grid",
                 "type": "data",
                 "mesh": "fvcom_mesh",
@@ -992,7 +1007,7 @@ Elhwa2 ;
         # Source: ACDD
         # The name of any individuals, projects, or institutions that contributed to
         # the creation of this data.
-        "contributor_name": "Mithun Deb, Preston Spicer, Taiping Wang, Levi Kilcher, Kevin Haas, Andrew Simms, Ethan Young, Michael Lawson",
+        "contributor_name": "Taiping Wang, Mithun Deb, Preston Spicer, Matthew Willi Brand, Yicheng Huang, Levi Kilcher, Kevin Haas, Andrew Simms, Ethan Young, Guilherme Castelao, Michael Lawson",
         # Source: ACDD
         # The role of any individuals, projects, or institutions that contributed to
         # the creation of this data.
@@ -1019,7 +1034,7 @@ Elhwa2 ;
         # | sponsor                 | Party who speaks for the resource                                                                                |
         # | stakeholder             | Party who has an interest in the resource or the use of the resource                                             |
         # | user                    | Party who uses the resource                                                                                      |
-        "contributor_role": "author, author, author, author, author, processor, processor, publisher",
+        "contributor_role": "author, author, author, author, author, author, author, processor, processor, principalInvestigator, contributor",
         # Source: IOOS
         # The URL of the controlled vocabulary used for the contributor_role attribute.
         # The default is "https://vocab.nerc.ac.uk/collection/G04/current/".
@@ -1027,7 +1042,7 @@ Elhwa2 ;
         # Source: IOOS
         # The URL of the individuals or institutions that contributed to the creation
         # of this data.
-        "contributor_url": "https://www.pnnl.gov, www.nlr.gov",
+        "contributor_url": "https://www.pnnl.gov, https://www.nlr.gov",
         # Source: Global, ACDD
         # A user-friendly description of the dataset. It should provide enough context
         # about the data for new users to quickly understand how the data can be used.
@@ -1036,12 +1051,16 @@ Elhwa2 ;
         # The DOI that has been registered for this dataset, if applicable.
         "doi": None,
         # Source: Global, ACDD, IOOS
-        # CF attribute for identifying the featureType.
-        # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.12/cf-conventions.html#table-feature-types
-        "featureType": "timeSeries",
+        # Omitted: CF featureType applies only to Discrete Sampling Geometries
+        # (point/station observations), not 3D UGRID unstructured mesh models.
+        # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.14/cf-conventions.html#_features_and_feature_types
+        # "featureType": "timeSeries",
         # Source: IOOS
         # URL for background information about this dataset.
         "infoURL": "https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/",
+        # Source: CF, ACDD
+        # Institution where the original data was produced.
+        "institution": "Pacific Northwest National Laboratory (PNNL)",
         # Source: ACDD
         # Name of the contributing instrument(s) or sensor(s) used to create this
         # data set or product.
@@ -1118,14 +1137,14 @@ Elhwa2 ;
         # Source: ACDD, IOOS
         # The email address of the person responsible for publishing the data file
         # or product to users.
-        "publisher_email": "michael.lawson@nlr.gov",
+        "publisher_email": "Guilherme.PimentaCastelao@nlr.gov",
         # Source: ACDD, IOOS
         # The institution of the publisher.
         "publisher_institution": "National Laboratory of the Rockies (NLR)",
         # Source: ACDD
         # The name of the person responsible for publishing the data file or
         # product to users.
-        "publisher_name": "Michael Lawson",
+        "publisher_name": "Guilherme Castelao",
         # Source: IOOS
         # State or province of the person or organization that distributes the data.
         "publisher_state": "Colorado",

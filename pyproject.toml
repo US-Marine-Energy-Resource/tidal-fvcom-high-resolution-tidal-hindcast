@@ -9,11 +9,11 @@ description = "Processing pipeline for the DOE H2O high resolution tidal (FVCOM)
 readme = "README.md"
 authors = [
   { name = "Andrew Simms", email = "asimms@nlr.gov" },
-  { name = "Guilherme Castelao", email = "gpimenta@nlr.gov" },
+  { name = "Guilherme Castelao", email = "Guilherme.PimentaCastelao@nlr.gov" },
 ]
 maintainers = [
   { name = "Andrew Simms", email = "asimms@nlr.gov" },
-  { name = "Guilherme Castelao", email = "gpimenta@nlr.gov" },
+  { name = "Guilherme Castelao", email = "Guilherme.PimentaCastelao@nlr.gov" },
 ]
 license = "BSD-3-Clause"
 keywords = ["NLR"]

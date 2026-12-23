@@ -1088,7 +1088,7 @@ uv run scripts/maintenance/check_metadata_compliance.py <path-to-nc-or-zarr>
 |:---|:---|:---|
 | Conventions | Conventions | CF-1.10, ACDD-1.3, ME Data Pipeline-1.0 |
 | Acknowledgement | acknowledgement | This work was funded by the U.S. Department of Energy’s Hydropower and Hydrokinetic Office (H2O). The authors gratefully acknowledge project support from Heather Spence and Jim McNally (U.S. Department of Energy Hydropower and Hydrokinetic Office) and Mary Serafin (National Laboratory of the Rockies). Technical guidance was provided by Levi Kilcher, Caroline Draxl, and Katie Peterson (National Laboratory of the Rockies). |
-| Citation | citation | Yang, Zhaoqing, Mithun Deb, Taiping Wang, Preston Spicer, Andrew Simms, Ethan Young, and Mike Lawson. 2025. ‘High Resolution Tidal Hindcast’. |
+| Citation | citation | Yang, Zhaoqing, Taiping Wang, Mithun Deb, Preston Spicer, Matthew Willi Brand, Yicheng Huang, Andrew Simms, Ethan Young, Guilherme Castelao, and Mike Lawson. 2025. ‘High Resolution Tidal Hindcast’. |
 | Creator Country | creator_country | USA |
 | Creator Email | creator_email | zhaoqing.yang@pnnl.gov |
 | Creator Institution | creator_institution | Pacific Northwest National Laboratory (PNNL) |
@@ -1098,12 +1098,12 @@ uv run scripts/maintenance/check_metadata_compliance.py <path-to-nc-or-zarr>
 | Creator State | creator_state | Washington |
 | Creator Type | creator_type | institution |
 | Creator Url | creator_url | https://www.pnnl.gov/projects/ocean-dynamics-modeling/tidal-energy |
-| Contributor Name | contributor_name | Mithun Deb, Preston Spicer, Taiping Wang, Levi Kilcher, Kevin Haas, Andrew Simms, Ethan Young, Michael Lawson |
-| Contributor Role | contributor_role | author, author, author, author, author, processor, processor, publisher |
+| Contributor Name | contributor_name | Taiping Wang, Mithun Deb, Preston Spicer, Matthew Willi Brand, Yicheng Huang, Levi Kilcher, Kevin Haas, Andrew Simms, Ethan Young, Guilherme Castelao, Michael Lawson |
+| Contributor Role | contributor_role | author, author, author, author, author, author, author, processor, processor, principalInvestigator, contributor |
 | Contributor Role Vocabulary | contributor_role_vocabulary | https://vocab.nerc.ac.uk/collection/G04/current/ |
-| Contributor Url | contributor_url | https://www.pnnl.gov, www.nlr.gov |
-| Featuretype | featureType | timeSeries |
+| Contributor Url | contributor_url | https://www.pnnl.gov, https://www.nlr.gov |
 | Infourl | infoURL | https://us-marine-energy-resource.github.io/tidal/high_resolution_hindcast/ |
+| Institution | institution | Pacific Northwest National Laboratory (PNNL) |
 | Keywords | keywords | OCEAN TIDES, TIDAL ENERGY, VELOCITY, SPEED, DIRECTION, POWER DENSITY |
 | License | license | Freely Distributed |
 | Naming Authority | naming_authority | gov.nlr.water_power |
@@ -1111,9 +1111,9 @@ uv run scripts/maintenance/check_metadata_compliance.py <path-to-nc-or-zarr>
 | Program | program | U.S. Department of Energy (DOE) Hydropower and Hydrokinetic Office (H2O) Marine Energy Resource Assessment and Characterization |
 | Project | project | High Resolution Tidal Hindcast |
 | Publisher Country | publisher_country | USA |
-| Publisher Email | publisher_email | michael.lawson@nlr.gov |
+| Publisher Email | publisher_email | Guilherme.PimentaCastelao@nlr.gov |
 | Publisher Institution | publisher_institution | National Laboratory of the Rockies (NLR) |
-| Publisher Name | publisher_name | Michael Lawson |
+| Publisher Name | publisher_name | Guilherme Castelao |
 | Publisher State | publisher_state | Colorado |
 | Publisher Type | publisher_type | institution |
 | Publisher Url | publisher_url | https://www.nlr.gov |
@@ -1155,8 +1155,9 @@ Rockies).
 
 # Citation
 
-Yang, Zhaoqing, Mithun Deb, Taiping Wang, Preston Spicer, Andrew Simms,
-Ethan Young, and Mike Lawson. 2025. ‘High Resolution Tidal Hindcast’.
+Yang, Zhaoqing, Taiping Wang, Mithun Deb, Preston Spicer, Matthew Willi
+Brand, Yicheng Huang, Andrew Simms, Ethan Young, Guilherme Castelao, and
+Mike Lawson. 2025. ‘High Resolution Tidal Hindcast’.
 
 # License
 
